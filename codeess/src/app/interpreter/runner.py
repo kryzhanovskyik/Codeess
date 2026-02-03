@@ -1,0 +1,8 @@
+from app.ast.program import Program
+from app.parser.factory import build_statement
+
+
+def run_from_json(ast_json: dict):
+    body = [build_statement(stmt) for stmt in ast_json["body"]]
+    program = Program(body)
+    return program.run()

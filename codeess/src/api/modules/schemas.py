@@ -15,3 +15,10 @@ class ModuleSchema(ModulePostSchema):
 
     class Config:
         from_attributes = True
+
+class ModuleDeleteSchema(BaseModel):
+    id: UUID
+    project_id: UUID
+    name: str
+    ast_json: dict[str, Any]
+    deleted_at: datetime

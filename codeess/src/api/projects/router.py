@@ -35,11 +35,10 @@ def delete_project(project_id: UUID, db: Session = Depends(get_db)):
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    deleted_at = datetime.now(timezone.utc)
     response = ProjectDeleteSchema(
         id=project.id,
         name=project.name,
-        deleted_at=deleted_at
+        deleted_at=datetime.now(timezone.utc)
     )
 
     db.delete(project)

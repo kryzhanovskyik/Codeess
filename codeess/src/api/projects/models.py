@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+from db.base import Base
+
 from sqlalchemy import String, DateTime
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 import uuid
 from datetime import datetime, timezone
-
-from db.base import Base
 
 
 class Project(Base):

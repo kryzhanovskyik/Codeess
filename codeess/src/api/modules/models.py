@@ -1,13 +1,13 @@
 from __future__ import annotations
 
+from db.base import Base
+
 from sqlalchemy import String, ForeignKey, DateTime, JSON
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 import uuid
 from datetime import datetime, timezone
 
-
-from db.base import Base
 
 class Module(Base):
     __tablename__ = "modules"
@@ -23,4 +23,8 @@ class Module(Base):
 
     project: Mapped["Project"] = relationship(
         back_populates="modules",
+    )
+    runs: Mapped[list["Run"]] = relationship(
+        back_populates="module",
+        cascade="all, delete-orphan",
     )

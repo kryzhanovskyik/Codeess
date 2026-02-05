@@ -59,7 +59,7 @@ def read_module(
     if not module:
         raise HTTPException(
             status_code=404, 
-            detail="Module not found in this project"
+            detail="Module not found"
         )
     
     return module
@@ -81,7 +81,7 @@ def delete_module(
     if not module:
         raise HTTPException(
             status_code=404, 
-            detail="Module not found in this project"
+            detail="Module not found"
         )
     
     response = ModuleDeleteSchema(

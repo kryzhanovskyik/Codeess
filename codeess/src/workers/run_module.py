@@ -12,7 +12,6 @@ from api.projects.models import Project
 
 @celery_app.task(bind=True, name="workers.run_module.run_module_task")
 def run_module_task(self, run_id: str):
-    
     run_id = UUID(run_id)
     db: Session = SessionLocal()
     run = None

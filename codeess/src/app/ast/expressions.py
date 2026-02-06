@@ -11,6 +11,7 @@ class Literal(Expression):
     def eval(self, runtime) -> Any:
         return self.value
         
+
 class Var(Expression):
     def __init__(self, name: str):
         self.name = name
@@ -18,6 +19,7 @@ class Var(Expression):
     def eval(self, runtime) -> Any:
         return runtime.variables[self.name]
     
+
 class Add(Expression):
     def __init__(self, operands: List[Expression]):
         self.operands = operands
@@ -30,8 +32,13 @@ class Subtract(Expression):
         self.operands = operands
 
     def eval(self, runtime) -> Any:
-        return self.operands[0].eval(runtime) - sum(op.eval(runtime) for op in self.operands[1:])
-    
+        if len(self.operands) == 1:
+            return self.operands[0]
+        elif len(self.operands) > 1:
+            return self.operands[0].eval(runtime) - sum(op.eval(runtime) for op in self.operands[1:])
+
+        return self.operands
+
 class Multiply(Expression):
     def __init__(self, operands: List[Expression]):
         self.operands = operands
@@ -44,4 +51,37 @@ class Divide(Expression):
         self.operands = operands
 
     def eval(self, runtime) -> Any:
-        return self.operands[0].eval(runtime) / prod(op.eval(runtime) for op in self.operands[1:])
+        if len(self.operands) == 1:
+            return self.operands[0]
+        elif len(self.operands) > 1:
+            return self.operands[0].eval(runtime) / prod(op.eval(runtime) for op in self.operands[1:])
+        
+        return self.operands
+    
+
+class And(Expression):
+    def __init__(self, operands: List[Expression]):
+        self.operands = operands
+
+    def eval(self, runtime) -> bool:
+        for op in self.operands:
+            if not op.eval(runtime):
+                return False
+        return True
+    
+class Or(Expression):
+    def __init__(self, operands: List[Expression]):
+        self.operands = operands
+
+    def eval(self, runtime) -> bool:
+        for op in self.operands:
+            if op.eval(runtime):
+                return True
+        return False
+    
+class Not(Expression):
+    def __init__(self, value: Expression):
+        self.value = value
+
+    def eval(self, runtime) -> bool:
+        return not self.value.eval(runtime)

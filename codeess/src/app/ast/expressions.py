@@ -85,3 +85,39 @@ class Not(Expression):
 
     def eval(self, runtime) -> bool:
         return not self.value.eval(runtime)
+    
+
+class Comparison(Expression):
+    OPS = {
+        ">": lambda l, r: l > r,
+        "<": lambda l, r: l < r,
+        "==": lambda l, r: l == r,
+        "!=": lambda l, r: l != r,
+        ">=": lambda l, r: l >= r,
+        "<=": lambda l, r: l <= r,
+    }
+
+    def __init__(self, left: Expression, op: str, right: Expression):
+        self.left = left
+        self.op = op
+        self.right = right
+
+    def eval(self, runtime) -> bool:
+        left = self.left.eval(runtime)
+        right = self.right.eval(runtime)
+
+        try:
+            return self.OPS[self.op](left, right)
+        except KeyError:
+            raise ValueError(f"Unknown comparison operator: {self.op}")
+
+class IfTernary(Expression):
+    def __init__(self, condition, then, otherwise):
+        self.condition = condition
+        self.then = then
+        self.otherwise = otherwise
+
+    def eval(self, runtime):
+        if self.condition.eval(runtime):
+            return self.then.eval(runtime)
+        return self.otherwise.eval(runtime)

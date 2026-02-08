@@ -2,9 +2,14 @@ from app.ast.expressions import (
     Literal, Var,
     Add, Subtract, Multiply, Divide,
     And, Or, Not,
-    Comparison, IfTernary
+    Comparison, IfTernary,
 )
-from app.ast.statements import Assign, Print, If, Block
+from app.ast.statements import (
+    Assign, Print, If, Block,
+    While, Repeat,
+    Break, Continue,
+    Return, Raise,
+)
 from app.ast.base import Expression, Statement
 
 
@@ -69,17 +74,36 @@ def build_statement(data) -> Statement:
         return Print(build_expression(data["value"]))
     
     if node_type == "if":
-        branches = []
-        for branch in data["branches"]:
-            condition = build_expression(branch["condition"])
-            block = build_block(branch["body"])
-            branches.append((condition, block))
-
-        else_block = None
-        if "else" in data:
-            else_block = build_block(data["else"])
-
+        branches = [
+            (build_expression(b["condition"]), build_block(b["body"]))
+            for b in data["branches"]
+        ]
+        else_block = build_block(data["else"]) if data.get("else") else None
         return If(branches, else_block)
+    
+    if node_type == "while":
+        return While(
+            build_expression(data["condition"]),
+            build_block(data["body"])
+        )
+    
+    if node_type == "repeat":
+        return Repeat(
+            build_expression(data["times"]),
+            build_block(data["body"])
+        )
+    
+    if node_type == "break":
+        return Break()
+    
+    if node_type == "continue":
+        return Continue()
+    
+    if node_type == "return":
+        return Return(build_expression(data["value"]))
+    
+    if node_type == "raise":
+        return Raise(build_expression(data["message"]))
 
     raise ValueError(f"Unknown statement type: {node_type}")
 

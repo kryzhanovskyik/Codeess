@@ -16,7 +16,7 @@ async def lifespan(app: FastAPI):
     close_all_sessions()
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(title="Codeess", lifespan=lifespan)
 app.include_router(projects_router)
 app.include_router(modules_router)
 app.include_router(runs_router)

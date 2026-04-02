@@ -5,9 +5,9 @@ from uuid import UUID
 from datetime import datetime, timezone
 
 from db.session import get_db
-from api.modules.models import Module
-from api.projects.models import Project
-from api.modules.schemas import ModulePostSchema, ModuleSchema, ModuleDeleteSchema
+from api_old.modules.models import Module
+from api_old.projects.models import Project
+from api_old.modules.schemas import ModulePostSchema, ModuleSchema, ModuleDeleteSchema
 
 
 router = APIRouter(prefix="/projects/{project_id}/modules", tags=["Modules"])

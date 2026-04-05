@@ -9,6 +9,12 @@ class CodeessException(Exception):
 class ObjectAlreadyExistsException(CodeessException):
     detail = "Object with these parameters already exists"
 
-
 class UserAlreadyExistsException(ObjectAlreadyExistsException):
     detail = "User with this email already exists"
+
+
+class ObjectNotFoundException(CodeessException):
+    detail = "Object with these parameters not found"
+
+class ProjectNotFoundException(CodeessException):
+    detail = "Project with these parameters not found"

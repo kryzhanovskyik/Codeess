@@ -2,8 +2,10 @@ from typing import Any, Sequence
 
 from pydantic import BaseModel
 from sqlalchemy import delete, insert, select, update
+from sqlalchemy.exc import NoResultFound
 
 from src.database import Base
+from src.exceptions import ObjectNotFoundException
 from src.repositories.mappers.base import DataMapper
 
 
@@ -32,6 +34,15 @@ class BaseRepository:
             return None
         return self.mapper.map_to_domain_entity(model)
     
+    async def get_one(self, **filter_by) -> BaseModel | None | Any:
+        query = select(self.model).filter_by(**filter_by)
+        try:
+            model = (await self.session.execute(query)).scalar_one()
+        except NoResultFound:
+            raise ObjectNotFoundException
+        return self.mapper.map_to_domain_entity(model)
+    
+
     async def add(self, data: BaseModel) -> BaseModel:
         add_stat = insert(self.model).values(**data.model_dump()).returning(self.model)
         model = (await self.session.execute(add_stat)).scalars().one()
@@ -43,6 +54,7 @@ class BaseRepository:
         add_stat = insert(self.model).values([item.model_dump() for item in data])
         await self.session.execute(add_stat)
 
+
     async def edit(self, data: BaseModel, exclude_unset: bool = False, **filter_by) -> None:
         update_stmt = (
             update(self.model)
@@ -50,6 +62,7 @@ class BaseRepository:
             .values(**data.model_dump(exclude_unset=exclude_unset))
         )
         await self.session.execute(update_stmt)
+
 
     async def delete(self, **filter_by) -> None:
         delete_stat = delete(self.model).filter_by(**filter_by)

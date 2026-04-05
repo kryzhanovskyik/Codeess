@@ -10,6 +10,7 @@ from alembic import context
 
 from src.database import Base
 from src.models.users import UserModel
+from src.models.projects import ProjectModel
 from src.config import settings
 
 # this is the Alembic Config object, which provides

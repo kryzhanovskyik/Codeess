@@ -23,3 +23,6 @@ class DBManager:
 
     async def rollback(self):
         await self.session.rollback()
+
+    async def refresh(self, instance):
+        await self.session.refresh(instance)

@@ -17,3 +17,8 @@ class ProjectReadSchema(ProjectCreateSchema):
     id: UUID
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ProjectPatchSchema(BaseModel):
+    title: str | None = None
+    description: str | None = None

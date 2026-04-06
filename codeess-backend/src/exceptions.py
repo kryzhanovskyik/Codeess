@@ -18,3 +18,7 @@ class ObjectNotFoundException(CodeessException):
 
 class ProjectNotFoundException(CodeessException):
     detail = "Project with these parameters not found"
+
+
+class NoFieldsProvidedException(CodeessException):
+    detail = "No fields or incorrect fields provided for update"

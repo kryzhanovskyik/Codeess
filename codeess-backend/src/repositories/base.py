@@ -49,8 +49,7 @@ class BaseRepository:
         return self.mapper.map_to_domain_entity(model)
 
     async def add_bulk(self, data: Sequence[BaseModel]) -> None:
-        """
-        Adds multiple records to the database."""
+        """Adds multiple records to the database."""
         add_stat = insert(self.model).values([item.model_dump() for item in data])
         await self.session.execute(add_stat)
 
@@ -65,5 +64,6 @@ class BaseRepository:
 
 
     async def delete(self, **filter_by) -> None:
+        await self.get_one(**filter_by)    
         delete_stat = delete(self.model).filter_by(**filter_by)
         await self.session.execute(delete_stat)

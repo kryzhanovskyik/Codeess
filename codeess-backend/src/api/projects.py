@@ -12,6 +12,14 @@ from src.services.projects import ProjectsService
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
 
+@router.get("")
+async def get_all_projects(
+    db: DBDep,
+    user_id: UserIdDep
+):
+    return await ProjectsService(db).get_all_projects(user_id=user_id)
+
+
 @router.get("/{project_id}")
 async def get_project(
     db: DBDep,

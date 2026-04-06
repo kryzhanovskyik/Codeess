@@ -6,6 +6,9 @@ from src.schemas.projects import ProjectCreateSchema, ProjectCreateRequestSchema
 
 
 class ProjectsService(BaseService):
+    async def get_all_projects(self, user_id: UUID):
+        return await self.db.projects.get_all(user_id=user_id)
+
     async def get_project_by_id(self, project_id: UUID, user_id: UUID):
         project = await self.db.projects.get_one_or_none(id=project_id, user_id=user_id)
         if project is None:

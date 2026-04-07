@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
 from uuid import UUID
 
@@ -19,7 +19,6 @@ async def get_all_projects(
 ):
     return await ProjectsService(db).get_all_projects(user_id=user_id)
 
-
 @router.get("/{project_id}")
 async def get_project(
     db: DBDep,
@@ -36,9 +35,9 @@ async def get_project(
 async def create_project(
     db: DBDep,
     user_id: UserIdDep,
-    data: ProjectCreateRequestSchema
+    project_data: ProjectCreateRequestSchema
 ):
-    project = await ProjectsService(db).add_project(user_id=user_id, data=data)
+    project = await ProjectsService(db).add_project(user_id=user_id, project_data=project_data)
     return {
         "status": "success",
         "project": project,
@@ -50,10 +49,10 @@ async def put_project(
     db: DBDep,
     project_id: UUID,
     user_id: UserIdDep,
-    data: ProjectCreateRequestSchema
+    project_data: ProjectCreateRequestSchema
 ):
     try:
-        project = await ProjectsService(db).put_project(project_id=project_id, user_id=user_id, data=data)
+        project = await ProjectsService(db).put_project(project_id=project_id, user_id=user_id, project_data=project_data)
     except ProjectNotFoundException:
         raise ProjectNotFoundHTTPException
     
@@ -67,10 +66,10 @@ async def patch_project(
     db: DBDep,
     project_id: UUID,
     user_id: UserIdDep,
-    data: ProjectPatchSchema
+    project_data: ProjectPatchSchema
 ):
     try:
-        project = await ProjectsService(db).patch_project(project_id=project_id, user_id=user_id, data=data)
+        project = await ProjectsService(db).patch_project(project_id=project_id, user_id=user_id, project_data=project_data)
     except ProjectNotFoundException:
         raise ProjectNotFoundHTTPException
     except NoFieldsProvidedException:

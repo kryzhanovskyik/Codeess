@@ -10,9 +10,26 @@ class CodeessHTTPException(HTTPException):
         super().__init__(status_code=self.status_code, detail=self.detail)
 
 
-class ProjectNotFoundHTTPException(CodeessHTTPException):
+class ObjectAlreadyExistsHTTPException(CodeessHTTPException):
+    status_code = 409
+    detail = "Object with these parameters already exists"
+
+class UserAlreadyExistsHTTPException(ObjectAlreadyExistsHTTPException):
+    status_code = 409
+    detail = "User with this email or username already exists"
+
+
+class ObjectNotFoundHTTPException(CodeessHTTPException):
+    status_code = 404
+    detail = "Object with these parameters not found"
+
+class ProjectNotFoundHTTPException(ObjectNotFoundHTTPException):
     status_code = 404
     detail = "Project with these parameters not found"
+
+class ModuleNotFoundHTTPException(ObjectNotFoundHTTPException):
+    status_code = 404
+    detail = "Module with these parameters not found"
 
 
 class NoFieldsProvidedHTTPException(CodeessHTTPException):

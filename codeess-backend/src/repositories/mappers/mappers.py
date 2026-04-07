@@ -15,3 +15,11 @@ class ProjectDataMapper(DataMapper):
 
     db_model = ProjectModel
     schema = ProjectReadSchema
+
+
+class ModuleDataMapper(DataMapper):
+    from src.models.modules import ModuleModel
+    from src.schemas.modules import ModuleReadSchema
+
+    db_model = ModuleModel
+    schema = ModuleReadSchema

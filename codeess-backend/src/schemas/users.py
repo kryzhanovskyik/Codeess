@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, EmailStr
 
 from uuid import UUID
@@ -19,6 +21,7 @@ class UserReadSchema(BaseModel):
     id: UUID
     email: EmailStr
     username: str
+    created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
 

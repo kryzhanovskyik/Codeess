@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from uuid import UUID
 from datetime import datetime, timezone
 
-from temp.interpreter.runner import run_from_json
+from src.interpreter.runner import run_from_json
 from db.session import SessionLocal
 from temp.api_old.runs.models import Run
 from temp.api_old.modules.models import Module

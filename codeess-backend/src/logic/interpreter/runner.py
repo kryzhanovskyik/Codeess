@@ -1,5 +1,5 @@
-from temp.ast.program import Program
-from temp.parser.factory import build_statement
+from src.logic.ast.program import Program
+from src.logic.parser.factory import build_statement
 
 
 def run_from_json(ast_json: dict):

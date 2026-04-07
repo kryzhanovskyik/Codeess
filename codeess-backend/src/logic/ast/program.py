@@ -1,5 +1,5 @@
-from temp.runtime.runtime import Runtime
-from temp.ast.base import Statement
+from src.logic.runtime.runtime import Runtime
+from src.logic.ast.base import Statement
 
 
 class Program:

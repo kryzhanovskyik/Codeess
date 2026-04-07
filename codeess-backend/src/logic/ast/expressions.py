@@ -1,7 +1,8 @@
 from typing import Any, List
 from math import prod
 
-from temp.ast.base import Expression
+from src.logic.ast.base import Expression
+from src.logic.ast.statements import FunctionDef
 
 
 class Literal(Expression):
@@ -17,7 +18,7 @@ class Var(Expression):
         self.name = name
 
     def eval(self, runtime) -> Any:
-        return runtime.variables[self.name]
+        return runtime.get(self.name)
     
 
 class Add(Expression):
@@ -121,3 +122,106 @@ class IfTernary(Expression):
         if self.condition.eval(runtime):
             return self.then.eval(runtime)
         return self.otherwise.eval(runtime)
+    
+
+class FunctionCall(Expression):
+    def __init__(self, name: str, args: list[Expression]):
+        self.name = name
+        self.args = args
+
+    def eval(self, runtime):
+        func = runtime.get(self.name)
+        arg_values = [arg.eval(runtime) for arg in self.args]
+        if isinstance(func, FunctionDef):
+            return func.call(runtime, arg_values)
+        if callable(func):
+            return func(*arg_values)
+        raise TypeError(f"'{self.name}' is not a function")
+    
+
+# --- Collection literals ---
+class ListLiteral(Expression):
+    def __init__(self, elements: list[Expression]):
+        self.elements = elements
+
+    def eval(self, runtime):
+        return [el.eval(runtime) for el in self.elements]
+
+
+class DictLiteral(Expression):
+    def __init__(self, items: list[tuple[Expression, Expression]]):
+        self.items = items
+
+    def eval(self, runtime):
+        return {k.eval(runtime): v.eval(runtime) for k, v in self.items}
+
+
+class SetLiteral(Expression):
+    def __init__(self, elements: list[Expression]):
+        self.elements = elements
+
+    def eval(self, runtime):
+        return set(el.eval(runtime) for el in self.elements)
+
+
+class TupleLiteral(Expression):
+    def __init__(self, elements: list[Expression]):
+        self.elements = elements
+
+    def eval(self, runtime):
+        return tuple(el.eval(runtime) for el in self.elements)
+
+
+# --- OOP ---
+class NewInstance(Expression):
+    def __init__(self, class_name: str, args: list[Expression] = None):
+        self.class_name = class_name
+        self.args = args or []
+
+    def eval(self, runtime):
+        class_def = runtime.get(self.class_name)
+        if not hasattr(class_def, "instantiate"):
+            raise TypeError(f"'{self.class_name}' is not a class")
+        arg_values = [arg.eval(runtime) for arg in self.args]
+        return class_def.instantiate(runtime, arg_values)
+
+
+class GetAttr(Expression):
+    def __init__(self, obj: Expression, attr: str):
+        self.obj = obj
+        self.attr = attr
+
+    def eval(self, runtime):
+        obj_val = self.obj.eval(runtime)
+        return obj_val.get_attr(self.attr)
+
+
+class SetAttr(Expression):
+    def __init__(self, obj: Expression, attr: str, value: Expression):
+        self.obj = obj
+        self.attr = attr
+        self.value = value
+
+    def eval(self, runtime):
+        obj_val = self.obj.eval(runtime)
+        val = self.value.eval(runtime)
+        obj_val.set_attr(self.attr, val)
+        return val
+
+
+class Lambda(Expression):
+    def __init__(self, params: list[str], body: Expression):
+        self.params = params
+        self.body = body
+
+    def eval(self, runtime):
+        # Return a callable capturing the current runtime (closure)
+        def _lambda_func(*args):
+            runtime.push_scope()
+            try:
+                for param, arg in zip(self.params, args):
+                    runtime.set(param, arg)
+                return self.body.eval(runtime)
+            finally:
+                runtime.pop_scope()
+        return _lambda_func

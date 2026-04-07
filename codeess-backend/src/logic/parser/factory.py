@@ -1,16 +1,24 @@
-from temp.ast.expressions import (
+from ast import ExceptHandler
+
+from src.logic.ast.expressions import (
     Literal, Var,
     Add, Subtract, Multiply, Divide,
     And, Or, Not,
     Comparison, IfTernary,
+    ListLiteral, SetLiteral, TupleLiteral, DictLiteral,
+    FunctionCall, Lambda,
+    NewInstance, GetAttr, SetAttr,
 )
-from temp.ast.statements import (
-    Assign, Print, If, Block,
+from src.logic.ast.statements import (
+    Assign, Print, 
+    If, Block, TryExcept,
     While, Repeat,
     Break, Continue,
     Return, Raise,
+    ClassDef, FunctionDef,
+    Import,
 )
-from temp.ast.base import Expression, Statement
+from src.logic.ast.base import Expression, Statement
 
 
 def build_expression(data) -> Expression:
@@ -27,7 +35,7 @@ def build_expression(data) -> Expression:
     if node_type == "add":
         return Add([build_expression(op) for op in data["operands"]])
     
-    if node_type == "subtrack":
+    if node_type == "subtract":
         return Subtract([build_expression(op) for op in data["operands"]])
     
     if node_type == "multiply":
@@ -60,6 +68,39 @@ def build_expression(data) -> Expression:
             build_expression(data["then"]),
             build_expression(data["otherwise"])
         )
+
+    if node_type == "call":
+        return FunctionCall(
+            data["name"],
+            [build_expression(arg) for arg in data.get("args", [])]
+        )
+
+    if node_type == "list":
+        return ListLiteral([build_expression(el) for el in data["elements"]])
+
+    if node_type == "dict":
+        return DictLiteral([
+            (build_expression(kv[0]), build_expression(kv[1]))
+            for kv in data["items"]
+        ])
+
+    if node_type == "set":
+        return SetLiteral([build_expression(el) for el in data["elements"]])
+
+    if node_type == "tuple":
+        return TupleLiteral([build_expression(el) for el in data["elements"]])
+
+    if node_type == "new":
+        return NewInstance(data["class"], [build_expression(arg) for arg in data.get("args", [])])
+
+    if node_type == "getattr":
+        return GetAttr(build_expression(data["object"]), data["attr"])
+
+    if node_type == "setattr":
+        return SetAttr(build_expression(data["object"]), data["attr"], build_expression(data["value"]))
+
+    if node_type == "lambda":
+        return Lambda(data["params"], build_expression(data["body"]))
 
     raise ValueError(f"Unknown expression type: {node_type}")
 
@@ -104,6 +145,36 @@ def build_statement(data) -> Statement:
     
     if node_type == "raise":
         return Raise(build_expression(data["message"]))
+
+    if node_type == "function":
+        return FunctionDef(
+            data["name"],
+            data.get("params", []),
+            build_block(data["body"])
+        )
+
+    if node_type == "try":
+        except_handlers = []
+        for h in data.get("except", []):
+            exc_type = None
+            var_name = h.get("var")
+            handler_body = build_block(h["body"])
+            except_handlers.append(ExceptHandler(exc_type, var_name, handler_body))
+        else_body = build_block(data["else"]) if data.get("else") else None
+        finally_body = build_block(data["finally"]) if data.get("finally") else None
+        return TryExcept(
+            build_block(data["body"]),
+            except_handlers,
+            else_body,
+            finally_body
+        )
+    
+    if node_type == "class":
+        # {"type": "class", "name": ..., "body": ...}
+        return ClassDef(data["name"], build_block(data["body"]))
+    
+    if node_type == "import":
+        return Import(data["module"], data.get("as"))
 
     raise ValueError(f"Unknown statement type: {node_type}")
 

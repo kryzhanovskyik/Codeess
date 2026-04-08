@@ -16,7 +16,7 @@ class RunModel(Base):
     module_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("modules.id"))
     status: Mapped[str] = mapped_column(String, default="pending")
     input_json: Mapped[dict] = mapped_column(JSON)
-    output_json: Mapped[dict] = mapped_column(JSON, nullable=True)
+    output_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     errors: Mapped[str | None] = mapped_column(String, nullable=True)
     
     created_at: Mapped[datetime] = mapped_column(

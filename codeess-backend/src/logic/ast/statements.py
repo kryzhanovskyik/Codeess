@@ -217,6 +217,16 @@ class ExprStatement(Statement):
         self.expr.eval(runtime)
 
 
+class BoundMethod:
+    """Wraps a FunctionDef method bound to a specific Instance."""
+    def __init__(self, method, instance):
+        self.method = method
+        self.instance = instance
+
+    def call(self, runtime, args):
+        return self.method.call_with_self(runtime, self.instance, args)
+
+
 class Instance:
     def __init__(self, class_def):
         self.class_def = class_def
@@ -227,7 +237,8 @@ class Instance:
             return self.fields[name]
         method = self.get_method(name)
         if method:
-            return lambda runtime, *args: method.call_with_self(runtime, self, args)
+            # Return a bound method wrapper so FunctionCall can call it correctly
+            return BoundMethod(method, self)
         raise AttributeError(f"Attribute '{name}' not found")
 
     def set_attr(self, name, value):

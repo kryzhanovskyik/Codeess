@@ -136,15 +136,16 @@ class FunctionCall(Expression):
         else:
             func = self.name.eval(runtime)
         arg_values = [arg.eval(runtime) for arg in self.args]
-        from src.logic.ast.statements import FunctionDef
+        from src.logic.ast.statements import FunctionDef, BoundMethod
+        # User-defined function
         if isinstance(func, FunctionDef):
             return func.call(runtime, arg_values)
+        # Bound instance method
+        if isinstance(func, BoundMethod):
+            return func.call(runtime, arg_values)
+        # Built-in or lambda (no runtime argument)
         if callable(func):
-            # Always try to pass runtime as first argument for bound methods
-            try:
-                return func(runtime, *arg_values)
-            except TypeError:
-                return func(*arg_values)
+            return func(*arg_values)
         raise TypeError(f"'{self.name}' is not a function")
     
 

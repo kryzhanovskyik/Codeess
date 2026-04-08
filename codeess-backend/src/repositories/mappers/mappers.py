@@ -23,3 +23,11 @@ class ModuleDataMapper(DataMapper):
 
     db_model = ModuleModel
     schema = ModuleReadSchema
+
+
+class RunDataMapper(DataMapper):
+    from src.models.runs import RunModel
+    from src.schemas.runs import RunReadSchema
+
+    db_model = RunModel
+    schema = RunReadSchema

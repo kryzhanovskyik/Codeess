@@ -1,4 +1,5 @@
 from src.repositories.modules import ModulesRepository
+from src.repositories.runs import RunsRepository
 from src.repositories.users import UsersRepository
 from src.repositories.projects import ProjectsRepository
 
@@ -13,6 +14,7 @@ class DBManager:
         self.users = UsersRepository(self.session)
         self.projects = ProjectsRepository(self.session)
         self.modules = ModulesRepository(self.session)
+        self.runs = RunsRepository(self.session)
 
         return self
 

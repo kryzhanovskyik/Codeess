@@ -31,6 +31,10 @@ class ModuleNotFoundHTTPException(ObjectNotFoundHTTPException):
     status_code = 404
     detail = "Module with these parameters not found"
 
+class RunNotFoundHTTPException(ObjectNotFoundHTTPException):
+    status_code = 404
+    detail = "Run with these parameters not found"
+
 
 class NoFieldsProvidedHTTPException(CodeessHTTPException):
     status_code = 400

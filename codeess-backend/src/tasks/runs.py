@@ -33,7 +33,6 @@ async def _execute_run(run_id: UUID):
             run.status = "done"
             run.output_json = {
                 "output": runtime.output,
-                "variables": runtime.scopes[0],
             }
         except Exception as e:
             run.status = "failed"
@@ -45,5 +44,5 @@ async def _execute_run(run_id: UUID):
 
 
 @celery_instance.task(name="runs.run_module", bind=True)
-def run_module_task(run_id: UUID):
+def run_module_task(self, run_id: UUID):
     asyncio.run(_execute_run(run_id))

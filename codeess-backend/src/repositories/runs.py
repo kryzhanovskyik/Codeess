@@ -1,8 +1,8 @@
-from src.models.projects import ProjectModel
+from src.models.runs import RunModel
 from src.repositories.base import BaseRepository
-from src.repositories.mappers.mappers import ProjectDataMapper
+from src.repositories.mappers.mappers import RunDataMapper
 
 
 class RunsRepository(BaseRepository):
-    model = ProjectModel
-    mapper = ProjectDataMapper
+    model = RunModel
+    mapper = RunDataMapper

@@ -22,6 +22,9 @@ class ProjectNotFoundException(CodeessException):
 class ModuleNotFoundException(CodeessException):
     detail = "Module with these parameters not found"
 
+class RunNotFoundException(CodeessException):
+    detail = "Run with these parameters not found"
+
 
 class NoFieldsProvidedException(CodeessException):
     detail = "No fields or incorrect fields provided for update"

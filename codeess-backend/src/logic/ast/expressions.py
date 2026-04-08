@@ -203,7 +203,9 @@ class GetAttr(Expression):
 
     def eval(self, runtime):
         obj_val = self.obj.eval(runtime)
-        return obj_val.get_attr(self.attr)
+        if hasattr(obj_val, 'get_attr'):
+            return obj_val.get_attr(self.attr)
+        return getattr(obj_val, self.attr)
 
 
 class SetAttr(Expression):
@@ -215,7 +217,10 @@ class SetAttr(Expression):
     def eval(self, runtime):
         obj_val = self.obj.eval(runtime)
         val = self.value.eval(runtime)
-        obj_val.set_attr(self.attr, val)
+        if hasattr(obj_val, 'set_attr'):
+            obj_val.set_attr(self.attr, val)
+        else:
+            setattr(obj_val, self.attr, val)
         return val
 
 

@@ -1,5 +1,13 @@
+import importlib
 import json
 import os
+
+
+ALLOWED_MODULES = {
+    "math", "random", "statistics", "itertools", "functools",
+    "collections", "string", "re", "datetime", "json",
+    "numpy", "pandas",
+}
 
 
 class Runtime:
@@ -33,6 +41,15 @@ class Runtime:
         """Load and execute a module by name, cache and return its exports."""
         if module_name in self._module_cache:
             return self._module_cache[module_name]
+
+        # Real Python module (whitelist)
+        if module_name in ALLOWED_MODULES:
+            try:
+                mod = importlib.import_module(module_name)
+                self._module_cache[module_name] = mod
+                return mod
+            except ImportError:
+                raise ImportError(f"Module '{module_name}' is allowed but not installed")
 
         # Find module file (e.g., math_utils.json in current dir or modules/)
         filename = module_name

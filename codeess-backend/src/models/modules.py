@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 import uuid
 
 from src.database import Base
+from src.models.runs import RunModel
 
 
 class ModuleModel(Base):
@@ -16,6 +17,8 @@ class ModuleModel(Base):
     project_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("projects.id"))
     name: Mapped[str] = mapped_column(String, nullable=False, index=True)
     ast_json: Mapped[dict] = mapped_column(JSON)
+
+    runs: Mapped[list["RunModel"]] = relationship()
     
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), 

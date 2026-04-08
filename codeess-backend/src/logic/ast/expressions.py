@@ -125,17 +125,26 @@ class IfTernary(Expression):
     
 
 class FunctionCall(Expression):
-    def __init__(self, name: str, args: list[Expression]):
-        self.name = name
+    def __init__(self, name, args: list[Expression]):
+        self.name = name  # str or Expression
         self.args = args
 
     def eval(self, runtime):
-        func = runtime.get(self.name)
+        # Support both string and Expression as name
+        if isinstance(self.name, str):
+            func = runtime.get(self.name)
+        else:
+            func = self.name.eval(runtime)
         arg_values = [arg.eval(runtime) for arg in self.args]
+        from src.logic.ast.statements import FunctionDef
         if isinstance(func, FunctionDef):
             return func.call(runtime, arg_values)
         if callable(func):
-            return func(*arg_values)
+            # Always try to pass runtime as first argument for bound methods
+            try:
+                return func(runtime, *arg_values)
+            except TypeError:
+                return func(*arg_values)
         raise TypeError(f"'{self.name}' is not a function")
     
 

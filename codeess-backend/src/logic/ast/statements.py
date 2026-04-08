@@ -134,11 +134,10 @@ class FunctionDef(Statement):
             runtime.pop_scope()
     
     def call_with_self(self, runtime, instance, args):
-        """Call method with 'self' bound to instance."""
         runtime.push_scope()
         try:
             runtime.set("self", instance)
-            for param, arg in zip(self.params, args):
+            for param, arg in zip(self.params[1:], args):
                 runtime.set(param, arg)
             try:
                 self.body.execute(runtime)
@@ -208,6 +207,14 @@ class ClassDef(Statement):
         if init_func and args is not None:
             init_func.call_with_self(runtime, instance, args)
         return instance
+
+
+class ExprStatement(Statement):
+    def __init__(self, expr):
+        self.expr = expr
+        
+    def execute(self, runtime):
+        self.expr.eval(runtime)
 
 
 class Instance:

@@ -15,7 +15,7 @@ from src.logic.ast.statements import (
     While, Repeat,
     Break, Continue,
     Return, Raise,
-    ClassDef, FunctionDef,
+    ExprStatement, ClassDef, FunctionDef,
     Import,
 )
 from src.logic.ast.base import Expression, Statement
@@ -70,8 +70,11 @@ def build_expression(data) -> Expression:
         )
 
     if node_type == "call":
+        name_expr = data["name"]
+        if isinstance(name_expr, dict):
+            name_expr = build_expression(name_expr)
         return FunctionCall(
-            data["name"],
+            name_expr,
             [build_expression(arg) for arg in data.get("args", [])]
         )
 
@@ -168,6 +171,9 @@ def build_statement(data) -> Statement:
             else_body,
             finally_body
         )
+    
+    if node_type == "expr":
+        return ExprStatement(build_expression(data["value"]))
     
     if node_type == "class":
         # {"type": "class", "name": ..., "body": ...}

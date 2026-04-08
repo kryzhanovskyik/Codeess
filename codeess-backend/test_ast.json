@@ -1,49 +1,64 @@
 {
-  "type": "program",
+  "type": "block",
   "body": [
-    {
-      "type": "assign",
-      "name": "a",
-      "value": {
-        "type": "literal",
-        "value": 5
-      }
-    },
-    {
-      "type": "assign",
-      "name": "b",
-      "value": {
-        "type": "literal",
-        "value": 10
-      }
-    },
-    {
-      "type": "assign",
-      "name": "c",
-      "value": {
-        "type": "add",
-        "operands": [
-          {
-            "type": "var",
-            "name": "a"
-          },
-          {
-            "type": "var",
-            "name": "b"
-          },
-          {
-            "type": "literal",
-            "value": 3
-          }
-        ]
-      }
-    },
-    {
-      "type": "print",
-      "value": {
-        "type": "var",
-        "name": "c"
-      }
-    }
+    { "type": "assign", "name": "x", "value": { "type": "literal", "value": 10 } },
+    { "type": "assign", "name": "y", "value": { "type": "literal", "value": 5 } },
+    { "type": "function", "name": "mul", "params": ["a", "b"], "body": {
+      "type": "block",
+      "body": [
+        { "type": "return", "value": { "type": "multiply", "operands": [
+          { "type": "var", "name": "a" },
+          { "type": "var", "name": "b" }
+        ] } }
+      ]
+    }},
+    { "type": "assign", "name": "result", "value": { "type": "call", "name": "mul", "args": [
+      { "type": "var", "name": "x" },
+      { "type": "var", "name": "y" }
+    ] } },
+    { "type": "assign", "name": "adder", "value": {
+      "type": "lambda",
+      "params": ["a", "b"],
+      "body": { "type": "add", "operands": [
+        { "type": "var", "name": "a" },
+        { "type": "var", "name": "b" }
+      ] }
+    }},
+    { "type": "assign", "name": "sum", "value": {
+      "type": "call", "name": "adder", "args": [
+        { "type": "literal", "value": 7 },
+        { "type": "literal", "value": 8 }
+      ]
+    }},
+    { "type": "class", "name": "Counter", "body": {
+      "type": "block",
+      "body": [
+        { "type": "function", "name": "__init__", "params": ["self", "start"], "body": {
+          "type": "block",
+          "body": [
+            { "type": "expr", "value": { "type": "setattr", "object": { "type": "var", "name": "self" }, "attr": "value", "value": { "type": "var", "name": "start" } } }
+          ]
+        }},
+        { "type": "function", "name": "inc", "params": ["self"], "body": {
+          "type": "block",
+          "body": [
+            { "type": "expr", "value": { "type": "setattr", "object": { "type": "var", "name": "self" }, "attr": "value", "value": {
+              "type": "add",
+              "operands": [
+                { "type": "getattr", "object": { "type": "var", "name": "self" }, "attr": "value" },
+                { "type": "literal", "value": 1 }
+              ]
+            } } }
+          ]
+        }}
+      ]
+    }},
+    { "type": "assign", "name": "c", "value": { "type": "new", "class": "Counter", "args": [
+      { "type": "literal", "value": 100 }
+    ] } },
+    { "type": "expr", "value": { "type": "call", "name": { "type": "getattr", "object": { "type": "var", "name": "c" }, "attr": "inc" }, "args": [] } },
+    { "type": "print", "value": { "type": "getattr", "object": { "type": "var", "name": "c" }, "attr": "value" } },
+    { "type": "print", "value": { "type": "var", "name": "result" } },
+    { "type": "print", "value": { "type": "var", "name": "sum" } }
   ]
 }

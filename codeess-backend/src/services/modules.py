@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from src.cache import cache_delete, cache_get, cache_set
+from src.cache import cache
 from src.exceptions import NoFieldsProvidedException, ModuleNotFoundException
 from src.services.base import BaseService
 from src.schemas.modules import ModuleCreateRequestSchema, ModuleCreateSchema, ModulePatchSchema, ModuleReadSchema
@@ -12,12 +12,12 @@ _MODULE_LIST_TTL = 60 * 5  # 5 minutes
 class ModulesService(BaseService):
     async def get_all_modules(self, project_id: UUID):
         key = f"modules:project:{project_id}"
-        cached = await cache_get(key)
+        cached = await cache.get(key)
         if cached is not None:
             return [ModuleReadSchema.model_validate(item) for item in cached]
 
         result = await self.db.modules.get_filtered(project_id=project_id)
-        await cache_set(key, [m.model_dump(mode="json") for m in result], _MODULE_LIST_TTL)
+        await cache.set(key, [m.model_dump(mode="json") for m in result], _MODULE_LIST_TTL)
         return result
 
     async def get_module_by_id(self, module_id: UUID):
@@ -37,28 +37,28 @@ class ModulesService(BaseService):
 
     async def get_module_by_id_and_project_id(self, module_id: UUID, project_id: UUID):
         key = f"module:{module_id}"
-        cached = await cache_get(key)
+        cached = await cache.get(key)
         if cached is not None:
             return ModuleReadSchema.model_validate(cached)
 
         module = await self.db.modules.get_one_or_none(id=module_id, project_id=project_id)
         if module is None:
             raise ModuleNotFoundException
-        await cache_set(key, module.model_dump(mode="json"), _MODULE_TTL)
+        await cache.set(key, module.model_dump(mode="json"), _MODULE_TTL)
         return module
 
     async def add_module(self, project_id: UUID, modules_data: ModuleCreateRequestSchema):
         module_data = ModuleCreateSchema(project_id=project_id, **modules_data.model_dump())
         module = await self.db.modules.add(module_data)
         await self.db.commit()
-        await cache_delete(f"modules:project:{project_id}")
+        await cache.delete(f"modules:project:{project_id}")
         return module
 
     async def put_module(self, module_id: UUID, project_id: UUID, modules_data: ModuleCreateRequestSchema):
         module_data = ModuleCreateSchema(project_id=project_id, **modules_data.model_dump())
         await self.db.modules.edit(module_data, id=module_id, project_id=project_id)
         await self.db.commit()
-        await cache_delete(
+        await cache.delete(
             f"module:{module_id}",
             f"modules:project:{project_id}",
             f"module:ast:{module_id}",
@@ -73,7 +73,7 @@ class ModulesService(BaseService):
 
         await self.db.modules.edit(modules_data, exclude_unset=True, id=module_id, project_id=project_id)
         await self.db.commit()
-        await cache_delete(
+        await cache.delete(
             f"module:{module_id}",
             f"modules:project:{project_id}",
             f"module:ast:{module_id}",
@@ -84,7 +84,7 @@ class ModulesService(BaseService):
     async def delete_module(self, module_id: UUID, project_id: UUID):
         await self.db.modules.delete(id=module_id, project_id=project_id)
         await self.db.commit()
-        await cache_delete(
+        await cache.delete(
             f"module:{module_id}",
             f"modules:project:{project_id}",
             f"module:ast:{module_id}",

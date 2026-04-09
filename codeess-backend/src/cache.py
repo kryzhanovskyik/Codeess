@@ -6,32 +6,29 @@ from redis.asyncio import ConnectionPool, Redis
 from src.config import settings
 
 
-_pool: ConnectionPool | None = None
+class RedisCache:
+    def __init__(self) -> None:
+        self._pool: ConnectionPool | None = None
 
+    def _get_redis(self) -> Redis:
+        if self._pool is None:
+            self._pool = ConnectionPool.from_url(settings.REDIS_CACHE_URL)
+        return Redis(connection_pool=self._pool)
 
-def _get_redis() -> Redis:
-    global _pool
-    if _pool is None:
-        _pool = ConnectionPool.from_url(settings.REDIS_CACHE_URL)
-    return Redis(connection_pool=_pool)
+    async def get(self, key: str) -> Any | None:
+        value = await self._get_redis().get(key)
+        return json.loads(value) if value is not None else None
 
+    async def set(self, key: str, value: Any, ttl: int) -> None:
+        await self._get_redis().set(key, json.dumps(value), ex=ttl)
 
-async def cache_get(key: str) -> Any | None:
-    value = await _get_redis().get(key)
-    return json.loads(value) if value is not None else None
+    async def delete(self, *keys: str) -> None:
+        if keys:
+            await self._get_redis().delete(*keys)
 
+    async def close(self) -> None:
+        if self._pool is not None:
+            await self._pool.aclose()
+            self._pool = None
 
-async def cache_set(key: str, value: Any, ttl: int) -> None:
-    await _get_redis().set(key, json.dumps(value), ex=ttl)
-
-
-async def cache_delete(*keys: str) -> None:
-    if keys:
-        await _get_redis().delete(*keys)
-
-
-async def close() -> None:
-    global _pool
-    if _pool is not None:
-        await _pool.aclose()
-        _pool = None
+cache = RedisCache()

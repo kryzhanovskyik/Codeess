@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from src.cache import cache_get, cache_set
+from src.cache import cache
 from src.exceptions import ObjectNotFoundException, RunNotFoundException
 from src.schemas.runs import RunCreateRequestSchema, RunCreateSchema, RunReadSchema
 from src.services.base import BaseService
@@ -21,7 +21,7 @@ class RunsService(BaseService):
 
     async def get_run_by_id_and_module_id(self, run_id: UUID, module_id: UUID):
         key = f"run:{run_id}"
-        cached = await cache_get(key)
+        cached = await cache.get(key)
         if cached is not None:
             return RunReadSchema.model_validate(cached)
 
@@ -31,7 +31,7 @@ class RunsService(BaseService):
             raise RunNotFoundException
 
         if run.status in ("done", "failed"):
-            await cache_set(key, run.model_dump(mode="json"), _COMPLETED_RUN_TTL)
+            await cache.set(key, run.model_dump(mode="json"), _COMPLETED_RUN_TTL)
         return run
 
     async def add_run(self, module_id: UUID, run_data: RunCreateRequestSchema):

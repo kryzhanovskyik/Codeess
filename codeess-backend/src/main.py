@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 import uvicorn
 
-import src.cache as redis_cache
+from src.cache import cache
 from src.api.auth import router as auth_router
 from src.api.projects import router as projects_router
 from src.api.modules import router as modules_router
@@ -13,7 +13,7 @@ from src.api.runs import router as runs_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     yield
-    await redis_cache.close()
+    await cache.close()
 
 
 app = FastAPI(lifespan=lifespan)

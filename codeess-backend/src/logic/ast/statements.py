@@ -1,0 +1,263 @@
+from src.logic.ast.base import Statement, Expression
+from src.logic.ast.exceptions import BreakSignal, ContinueSignal, ReturnSignal
+
+
+class Assign(Statement):
+    def __init__(self, name: str, value: Expression):
+        self.name = name
+        self.value = value
+
+    def execute(self, runtime):
+        runtime.set(self.name, self.value.eval(runtime))
+
+class Print(Statement):
+    def __init__(self, value: Expression):
+        self.value = value
+
+    def execute(self, runtime):
+        runtime.output.append(str(self.value.eval(runtime)))
+
+class Block:
+    def __init__(self, body):
+        self.body = body
+
+    def execute(self, runtime):
+        runtime.push_scope()
+        try:
+            for stmt in self.body:
+                stmt.execute(runtime)
+        finally:
+            runtime.pop_scope()
+
+class If(Statement):
+    def __init__(self, branches, else_block=None):
+        self.branches = branches
+        self.else_block = else_block
+
+    def execute(self, runtime):
+        for cond, block in self.branches:
+            if cond.eval(runtime):
+                block.execute(runtime)
+                return
+            
+        if self.else_block:
+            self.else_block.execute(runtime)
+
+
+class Break(Statement):
+    def execute(self, runtime):
+        raise BreakSignal()
+    
+class Continue(Statement):
+    def execute(self, runtime):
+        raise ContinueSignal()
+
+
+class While(Statement):
+    def __init__(self, condition, body, max_iter=10_000):
+        self.condition = condition
+        self.body = body
+        self.max_iter = max_iter
+
+    def execute(self, runtime):
+        count = 0
+        while self.condition.eval(runtime):
+            if count >= self.max_iter:
+                raise RuntimeError("Infinite loop protection")
+            runtime.push_scope()
+            try:
+                try:
+                    self.body.execute(runtime)
+                except BreakSignal:
+                    break
+                except ContinueSignal:
+                    pass
+            finally:
+                runtime.pop_scope()
+            count += 1
+
+class Repeat(Statement):
+    def __init__(self, times, body):
+        self.times = times
+        self.body = body
+
+    def execute(self, runtime):
+        n = self.times.eval(runtime)
+        for _ in range(n):
+            runtime.push_scope()
+            try:
+                try:
+                    self.body.execute(runtime)
+                except BreakSignal:
+                    break
+                except ContinueSignal:
+                    continue
+            finally:
+                runtime.pop_scope()
+
+
+class Return(Statement):
+    def __init__(self, value):
+        self.value = value
+
+    def execute(self, runtime):
+        raise ReturnSignal(self.value.eval(runtime))
+    
+
+class Raise(Statement):
+    def __init__(self, message):
+        self.message = message
+
+    def execute(self, runtime):
+        raise RuntimeError(self.message.eval(runtime))
+    
+
+class FunctionDef(Statement):
+    def __init__(self, name: str, params: list[str], body):
+        self.name = name
+        self.params = params
+        self.body = body
+
+    def execute(self, runtime):
+        runtime.set(self.name, self)
+
+    def call(self, runtime, args):
+        runtime.push_scope()
+        try:
+            for param, arg in zip(self.params, args):
+                runtime.set(param, arg)
+            try:
+                self.body.execute(runtime)
+            except ReturnSignal as ret:
+                return ret.value
+        finally:
+            runtime.pop_scope()
+    
+    def call_with_self(self, runtime, instance, args):
+        runtime.push_scope()
+        try:
+            runtime.set("self", instance)
+            for param, arg in zip(self.params[1:], args):
+                runtime.set(param, arg)
+            try:
+                self.body.execute(runtime)
+            except ReturnSignal as ret:
+                return ret.value
+        finally:
+            runtime.pop_scope()
+
+
+class ExceptHandler:
+    def __init__(self, exception_type, var_name, body):
+        self.exception_type = exception_type  # Exception class or None (catch all)
+        self.var_name = var_name
+        self.body = body 
+
+    def handle(self, runtime, exc):
+        if self.var_name:
+            runtime.push_scope()
+            runtime.set(self.var_name, exc)
+            try:
+                self.body.execute(runtime)
+            finally:
+                runtime.pop_scope()
+        else:
+            self.body.execute(runtime)
+
+
+class TryExcept(Statement):
+    def __init__(self, try_body, except_handlers, else_body=None, finally_body=None):
+        self.try_body = try_body
+        self.except_handlers = except_handlers  # List[ExceptHandler]
+        self.else_body = else_body
+        self.finally_body = finally_body
+
+    def execute(self, runtime):
+        try:
+            self.try_body.execute(runtime)
+        except Exception as exc:
+            handled = False
+            for handler in self.except_handlers:
+                if handler.exception_type is None or isinstance(exc, handler.exception_type):
+                    handler.handle(runtime, exc)
+                    handled = True
+                    break
+            if not handled:
+                raise
+        else:
+            if self.else_body:
+                self.else_body.execute(runtime)
+        finally:
+            if self.finally_body:
+                self.finally_body.execute(runtime)
+
+
+class ClassDef(Statement):
+    def __init__(self, name: str, body):
+        self.name = name
+        self.body = body  # Block or list of statements
+
+    def execute(self, runtime):
+        runtime.set(self.name, self)
+
+    def instantiate(self, runtime, args=None):
+        instance = Instance(self)
+        # Optionally, call __init__ if defined
+        init_func = instance.get_method("__init__")
+        if init_func and args is not None:
+            init_func.call_with_self(runtime, instance, args)
+        return instance
+
+
+class ExprStatement(Statement):
+    def __init__(self, expr):
+        self.expr = expr
+        
+    def execute(self, runtime):
+        self.expr.eval(runtime)
+
+
+class BoundMethod:
+    """Wraps a FunctionDef method bound to a specific Instance."""
+    def __init__(self, method, instance):
+        self.method = method
+        self.instance = instance
+
+    def call(self, runtime, args):
+        return self.method.call_with_self(runtime, self.instance, args)
+
+
+class Instance:
+    def __init__(self, class_def):
+        self.class_def = class_def
+        self.fields = {}
+
+    def get_attr(self, name):
+        if name in self.fields:
+            return self.fields[name]
+        method = self.get_method(name)
+        if method:
+            # Return a bound method wrapper so FunctionCall can call it correctly
+            return BoundMethod(method, self)
+        raise AttributeError(f"Attribute '{name}' not found")
+
+    def set_attr(self, name, value):
+        self.fields[name] = value
+
+    def get_method(self, name):
+        # Look for a FunctionDef with this name in class body
+        for stmt in self.class_def.body.body:
+            if isinstance(stmt, FunctionDef) and stmt.name == name:
+                return stmt
+        return None
+
+
+class Import(Statement):
+    def __init__(self, module_name: str, as_name: str = None):
+        self.module_name = module_name
+        self.as_name = as_name or module_name
+
+    def execute(self, runtime):
+        # Placeholder: actual loading logic will be in runtime or a loader
+        module = runtime.import_module(self.module_name)
+        runtime.set(self.as_name, module)

@@ -1,12 +1,34 @@
 import asyncio
+import json
 from uuid import UUID
 from datetime import datetime, timezone
 
+from redis.asyncio import Redis
+
+from src.config import settings
 from src.tasks.celery_app import celery_instance
 from src.database import async_session_maker_null_pool
 from src.models.runs import RunModel
 from src.models.modules import ModuleModel
 from src.logic.interpreter.runner import run_from_json
+
+
+_MODULE_AST_TTL = 60 * 20  # 20 minutes
+
+
+async def _get_ast_json(session, module_id: UUID) -> dict | None:
+    cache_key = f"module:ast:{module_id}"
+    async with Redis.from_url(settings.REDIS_CACHE_URL) as redis:
+        cached = await redis.get(cache_key)
+        if cached is not None:
+            return json.loads(cached)
+
+        module = await session.get(ModuleModel, module_id)
+        if not module:
+            return None
+
+        await redis.set(cache_key, json.dumps(module.ast_json), ex=_MODULE_AST_TTL)
+        return module.ast_json
 
 
 async def _execute_run(run_id: UUID):
@@ -15,9 +37,9 @@ async def _execute_run(run_id: UUID):
         if not run:
             return
 
-        # Load the module
-        module = await session.get(ModuleModel, run.module_id)
-        if not module:
+        # Load ast_json (from cache or DB)
+        ast_json = await _get_ast_json(session, run.module_id)
+        if ast_json is None:
             run.status = "failed"
             run.errors = "Module not found"
             run.finished_at = datetime.now(timezone.utc)
@@ -29,7 +51,7 @@ async def _execute_run(run_id: UUID):
         await session.commit()
 
         try:
-            runtime = run_from_json(module.ast_json)
+            runtime = run_from_json(ast_json)
             run.status = "done"
             run.output_json = {
                 "output": runtime.output,

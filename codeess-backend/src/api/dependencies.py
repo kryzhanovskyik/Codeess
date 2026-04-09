@@ -3,6 +3,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request
+
 from jwt.exceptions import ExpiredSignatureError
 
 from src.api.exceptions import ModuleNotFoundHTTPException, ProjectNotFoundHTTPException
@@ -68,6 +69,7 @@ async def get_valid_module_for_project(
     return module
 
 ModuleDep = Annotated[ModuleModel, Depends(get_valid_module_for_project)]
+
 
 async def get_valid_module_flat(
     db: DBDep,

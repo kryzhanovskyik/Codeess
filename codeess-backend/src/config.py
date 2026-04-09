@@ -18,10 +18,16 @@ class Settings(BaseSettings):
 
     REDIS_HOST: str
     REDIS_PORT: int
+    REDIS_CELERY_DB: int = 0
+    REDIS_CACHE_DB: int = 1
 
     @property
-    def REDIS_URL(self):
-        return f"redis://{self.REDIS_HOST}:{self.REDIS_PORT}"
+    def REDIS_CELERY_URL(self):
+        return f"redis://{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_CELERY_DB}"
+
+    @property
+    def REDIS_CACHE_URL(self):
+        return f"redis://{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_CACHE_DB}"
 
     # DSN
     @property

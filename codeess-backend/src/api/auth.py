@@ -1,8 +1,9 @@
 from fastapi import APIRouter, HTTPException, Response
 
+from src.cache import cache_get, cache_set
 from src.services.auth import AuthService
 from src.api.dependencies import DBDep, UserIdDep
-from src.schemas.users import UserCreateSchema, UserCreateRequestSchema
+from src.schemas.users import UserCreateSchema, UserCreateRequestSchema, UserReadSchema
 from src.exceptions import UserAlreadyExistsException
 
 
@@ -55,5 +56,12 @@ async def logout(
 
 @router.get("/me")
 async def get_me(db: DBDep, user_id: UserIdDep):
+    key = f"user:{user_id}"
+    cached = await cache_get(key)
+    if cached is not None:
+        return UserReadSchema.model_validate(cached)
+
     user = await db.users.get_one_or_none(id=user_id)
+    if user:
+        await cache_set(key, user.model_dump(mode="json"), 60 * 10)
     return user

@@ -1,9 +1,10 @@
 from fastapi import APIRouter, HTTPException, Response
 
 from src.cache import cache
+from src.repositories.mappers.mappers import UserDataMapper
 from src.services.auth import AuthService
 from src.api.dependencies import DBDep, UserIdDep
-from src.schemas.users import UserCreateSchema, UserCreateRequestSchema, UserReadSchema
+from src.schemas.users import UserCreateSchema, UserCreateRequestSchema
 from src.exceptions import UserAlreadyExistsException
 
 
@@ -33,13 +34,14 @@ async def login_user(
     response: Response,
 ):
     user = await db.users.get_user_with_hashed_password(email=data.email)
-    if not user:
-        raise HTTPException(status_code=401, detail="User not found")
-    if not AuthService().verify_password(data.password, user.hashed_password):
-        raise HTTPException(status_code=401, detail="Password incorrect")
+    if not user or not AuthService().verify_password(data.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
 
     access_token = AuthService().create_access_token({"user_id": str(user.id)})
-    response.set_cookie("access_token", access_token)
+    response.set_cookie(
+        "access_token", access_token,
+        httponly=True, secure=True, samesite="lax",
+    )
     return {"access_token": access_token}
 
 
@@ -59,9 +61,10 @@ async def get_me(db: DBDep, user_id: UserIdDep):
     key = f"user:{user_id}"
     cached = await cache.get(key)
     if cached is not None:
-        return UserReadSchema.model_validate(cached)
+        return UserDataMapper.map_to_domain_entity(cached)
 
     user = await db.users.get_one_or_none(id=user_id)
-    if user:
-        await cache.set(key, user.model_dump(mode="json"), 60 * 10)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    await cache.set(key, user.model_dump(mode="json"), 60 * 10)
     return user

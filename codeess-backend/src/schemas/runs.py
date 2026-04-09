@@ -1,15 +1,15 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class RunCreateRequestSchema(BaseModel):
     input_json: dict
-    status: str = "pending"
 
 class RunCreateSchema(RunCreateRequestSchema):
     module_id: UUID
+    status: str = "pending"
 
 
 class RunReadSchema(RunCreateSchema):
@@ -19,5 +19,4 @@ class RunReadSchema(RunCreateSchema):
     created_at: datetime
     finished_at: datetime | None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

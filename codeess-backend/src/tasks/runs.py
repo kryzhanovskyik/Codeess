@@ -66,5 +66,5 @@ async def _execute_run(run_id: UUID):
 
 
 @celery_instance.task(name="runs.run_module", bind=True)
-def run_module_task(self, run_id: UUID):
-    asyncio.run(_execute_run(run_id))
+def run_module_task(self, run_id: str):
+    asyncio.run(_execute_run(UUID(run_id)))

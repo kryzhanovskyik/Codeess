@@ -1,5 +1,3 @@
-from ast import ExceptHandler
-
 from src.logic.ast.expressions import (
     Literal, Var,
     Add, Subtract, Multiply, Divide,
@@ -10,8 +8,8 @@ from src.logic.ast.expressions import (
     NewInstance, GetAttr, SetAttr,
 )
 from src.logic.ast.statements import (
-    Assign, Print, 
-    If, Block, TryExcept,
+    Assign, Print,
+    If, Block, TryExcept, ExceptHandler,
     While, Repeat,
     Break, Continue,
     Return, Raise,

@@ -21,4 +21,7 @@ class ModulesRepository(BaseRepository):
             )
         )
         result = await self.session.execute(query)
-        return result.scalars().one_or_none()
+        model = result.scalars().one_or_none()
+        if model is None:
+            return None
+        return self.mapper.map_to_domain_entity(model)

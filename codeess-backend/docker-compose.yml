@@ -1,34 +1,27 @@
-version: "3.9"
-
 services:
-  api:
-    build: .
-    container_name: codeess_api
-    ports:
-      - "8000:8000"
-    depends_on:
-      - redis
-    volumes:
-      - .:/app
-    command: >
-      uvicorn src.main:app
-      --host 0.0.0.0
-      --port 8000
-      --reload
+  codeess_back_service:
+    container_name: 'codeess_back'
+    image: codeess/backend:latest
+    build:
+      context: .
+    network_mode: host
+    env_file:
+      - .env-local
+    environment:
+      - PYTHONPATH=/app
 
-  worker:
-    build: .
-    container_name: codeess_worker
-    depends_on:
-      - redis
-    volumes:
-      - .:/app
-    command: >
-      celery -A workers.celery_app worker
-      --loglevel=info
+  codeess_celery_worker_service:
+    container_name: 'codeess_celery_worker'
+    image: codeess/celery_worker:latest
+    build:
+      context: .
+    network_mode: host
+    env_file:
+      - .env-local
+    environment:
+      - PYTHONPATH=/app
+    command: "celery --app=src.tasks.celery_app:celery_instance worker -l INFO"
 
-  redis:
-    image: redis:7
-    container_name: codeess_redis
-    ports:
-      - "6379:6379"
+networks:
+  codeessNetwork:
+    external: true

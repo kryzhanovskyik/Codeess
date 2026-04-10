@@ -1,10 +1,10 @@
-class BreakSignal(Exception):
+class BreakSignal(BaseException):
     pass
 
-class ContinueSignal(Exception):
+class ContinueSignal(BaseException):
     pass
 
 
-class ReturnSignal(Exception):
+class ReturnSignal(BaseException):
     def __init__(self, value):
         self.value = value

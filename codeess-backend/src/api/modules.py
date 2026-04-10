@@ -19,13 +19,9 @@ async def get_all_modules(
 
 @router.get("/projects/{project_id}/modules/{module_id}")
 async def get_module(
-    db: DBDep,
     module: ModuleDep,
 ):
-    try:
-        return await ModulesService(db).get_module_by_id_and_project_id(module_id=module.id, project_id=module.project_id)
-    except ModuleNotFoundException:
-        raise ModuleNotFoundHTTPException
+    return module
 
 
 @router.post("/projects/{project_id}/modules/")

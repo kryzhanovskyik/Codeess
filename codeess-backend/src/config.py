@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int
 
+    ALLOWED_ORIGINS: list[str] = ["http://localhost:3000"]
+
     model_config = SettingsConfigDict(env_file=LOCAL_ENV_PATH)
 
 settings = Settings()

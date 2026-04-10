@@ -34,7 +34,7 @@ class Subtract(Expression):
 
     def eval(self, runtime) -> Any:
         if len(self.operands) == 1:
-            return self.operands[0]
+            return self.operands[0].eval(runtime)
         elif len(self.operands) > 1:
             return self.operands[0].eval(runtime) - sum(op.eval(runtime) for op in self.operands[1:])
 
@@ -53,7 +53,7 @@ class Divide(Expression):
 
     def eval(self, runtime) -> Any:
         if len(self.operands) == 1:
-            return self.operands[0]
+            return self.operands[0].eval(runtime)
         elif len(self.operands) > 1:
             return self.operands[0].eval(runtime) / prod(op.eval(runtime) for op in self.operands[1:])
         

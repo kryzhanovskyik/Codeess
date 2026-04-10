@@ -13,7 +13,7 @@ class RunModel(Base):
     __tablename__ = "runs"
     
     id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
-    module_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("modules.id"))
+    module_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("modules.id", ondelete="SET NULL"), nullable=True)
     status: Mapped[str] = mapped_column(String, default="pending")
     input_json: Mapped[dict] = mapped_column(JSON)
     output_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)

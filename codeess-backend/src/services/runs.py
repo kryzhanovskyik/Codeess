@@ -2,9 +2,11 @@ from uuid import UUID
 
 from src.cache import cache
 from src.exceptions import ObjectNotFoundException, RunNotFoundException
-from src.schemas.runs import RunCreateRequestSchema, RunCreateSchema, RunReadSchema
+from src.repositories.mappers.mappers import RunDataMapper
+from src.schemas.runs import RunCreateRequestSchema, RunCreateSchema
 from src.services.base import BaseService
 from src.tasks.runs import run_module_task
+
 
 _COMPLETED_RUN_TTL = 60 * 60 * 24  # 24 hours
 
@@ -23,7 +25,7 @@ class RunsService(BaseService):
         key = f"run:{run_id}"
         cached = await cache.get(key)
         if cached is not None:
-            return RunReadSchema.model_validate(cached)
+            return RunDataMapper.map_to_domain_entity(cached)
 
         try:
             run = await self.db.runs.get_one(id=run_id, module_id=module_id)
@@ -40,4 +42,4 @@ class RunsService(BaseService):
         return run
 
     def run_module(self, run_id: UUID):
-        run_module_task.delay(run_id=run_id)
+        run_module_task.delay(run_id=str(run_id))

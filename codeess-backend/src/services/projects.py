@@ -4,7 +4,7 @@ from src.cache import cache
 from src.exceptions import NoFieldsProvidedException, ProjectNotFoundException
 from src.repositories.mappers.mappers import ProjectDataMapper
 from src.services.base import BaseService
-from src.schemas.projects import ProjectCreateSchema, ProjectCreateRequestSchema, ProjectPatchSchema, ProjectReadSchema
+from src.schemas.projects import ProjectCreateSchema, ProjectCreateRequestSchema, ProjectPatchSchema
 
 _PROJECT_TTL = 60 * 10      # 10 minutes
 _PROJECT_LIST_TTL = 60 * 5  # 5 minutes
@@ -15,7 +15,7 @@ class ProjectsService(BaseService):
         key = f"projects:user:{user_id}"
         cached = await cache.get(key)
         if cached is not None:
-            return [ProjectReadSchema.model_validate(item) for item in cached]
+            return [ProjectDataMapper.map_to_domain_entity(item) for item in cached]
 
         result = await self.db.projects.get_all(user_id=user_id)
         schemas = [ProjectDataMapper.map_to_domain_entity(p) for p in result]
@@ -23,10 +23,10 @@ class ProjectsService(BaseService):
         return schemas
 
     async def get_project_by_id(self, project_id: UUID, user_id: UUID):
-        key = f"project:{project_id}"
+        key = f"project:{user_id}:{project_id}"
         cached = await cache.get(key)
         if cached is not None:
-            return ProjectReadSchema.model_validate(cached)
+            return ProjectDataMapper.map_to_domain_entity(cached)
 
         project = await self.db.projects.get_project_by_id(project_id=project_id, user_id=user_id)
         if project is None:
@@ -46,7 +46,7 @@ class ProjectsService(BaseService):
         project_data = ProjectCreateSchema(user_id=user_id, **project_data.model_dump())
         await self.db.projects.edit(project_data, id=project_id, user_id=user_id)
         await self.db.commit()
-        await cache.delete(f"project:{project_id}", f"projects:user:{user_id}")
+        await cache.delete(f"project:{user_id}:{project_id}", f"projects:user:{user_id}")
         project = await self.get_project_by_id(project_id, user_id)
         return project
 
@@ -57,7 +57,7 @@ class ProjectsService(BaseService):
 
         await self.db.projects.edit(project_data, exclude_unset=True, id=project_id, user_id=user_id)
         await self.db.commit()
-        await cache.delete(f"project:{project_id}", f"projects:user:{user_id}")
+        await cache.delete(f"project:{user_id}:{project_id}", f"projects:user:{user_id}")
         project = await self.get_project_by_id(project_id, user_id)
         return project
 
@@ -65,4 +65,4 @@ class ProjectsService(BaseService):
         await self.get_project_by_id(project_id, user_id)
         await self.db.projects.delete(id=project_id, user_id=user_id)
         await self.db.commit()
-        await cache.delete(f"project:{project_id}", f"projects:user:{user_id}")
+        await cache.delete(f"project:{user_id}:{project_id}", f"projects:user:{user_id}")

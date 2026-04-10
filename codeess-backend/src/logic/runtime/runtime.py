@@ -51,6 +51,10 @@ class Runtime:
             except ImportError:
                 raise ImportError(f"Module '{module_name}' is allowed but not installed")
 
+        # Validate module name has no path traversal
+        if '..' in module_name or os.sep in module_name or '/' in module_name:
+            raise ImportError(f"Invalid module name: '{module_name}'")
+
         # Find module file (e.g., math_utils.json in current dir or modules/)
         filename = module_name
         if not filename.endswith('.json'):
@@ -58,12 +62,17 @@ class Runtime:
         search_paths = [os.getcwd(), os.path.join(os.getcwd(), 'modules')]
         module_path = None
         for path in search_paths:
-            candidate = os.path.join(path, filename)
-            if os.path.isfile(candidate):
+            safe_base = os.path.normpath(os.path.realpath(path))
+            candidate = os.path.normpath(os.path.realpath(os.path.join(path, filename)))
+            if candidate.startswith(safe_base + os.sep) and os.path.isfile(candidate):
                 module_path = candidate
                 break
         if not module_path:
             raise ImportError(f"Module '{module_name}' not found")
+
+        _MAX_MODULE_SIZE = 1 * 1024 * 1024  # 1 MB
+        if os.path.getsize(module_path) > _MAX_MODULE_SIZE:
+            raise ImportError(f"Module '{module_name}' exceeds maximum allowed size")
 
         # Load and parse JSON
         with open(module_path, 'r', encoding='utf-8') as f:

@@ -17,7 +17,7 @@ class Print(Statement):
     def execute(self, runtime):
         runtime.output.append(str(self.value.eval(runtime)))
 
-class Block:
+class Block(Statement):
     def __init__(self, body):
         self.body = body
 
@@ -122,6 +122,10 @@ class FunctionDef(Statement):
         runtime.set(self.name, self)
 
     def call(self, runtime, args):
+        if len(args) != len(self.params):
+            raise TypeError(
+                f"Function '{self.name}' expects {len(self.params)} argument(s), got {len(args)}"
+            )
         runtime.push_scope()
         try:
             for param, arg in zip(self.params, args):
@@ -134,6 +138,11 @@ class FunctionDef(Statement):
             runtime.pop_scope()
     
     def call_with_self(self, runtime, instance, args):
+        expected = len(self.params) - 1  # first param is 'self'
+        if len(args) != expected:
+            raise TypeError(
+                f"Method '{self.name}' expects {expected} argument(s), got {len(args)}"
+            )
         runtime.push_scope()
         try:
             runtime.set("self", instance)

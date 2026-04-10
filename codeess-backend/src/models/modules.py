@@ -16,7 +16,7 @@ class ModuleModel(Base):
     id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     project_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("projects.id"))
     name: Mapped[str] = mapped_column(String, nullable=False, index=True)
-    ast_json: Mapped[dict] = mapped_column(JSON)
+    ast_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     runs: Mapped[list["RunModel"]] = relationship()
     

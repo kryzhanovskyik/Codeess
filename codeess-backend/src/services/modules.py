@@ -54,11 +54,15 @@ class ModulesService(BaseService):
         await cache.set(key, module.model_dump(mode="json"), _MODULE_TTL)
         return module
 
-    async def add_module(self, project_id: UUID, modules_data: ModuleCreateRequestSchema):
+    async def add_module(self, project_id: UUID, user_id: UUID, modules_data: ModuleCreateRequestSchema):
         module_data = ModuleCreateSchema(project_id=project_id, **modules_data.model_dump())
         module = await self.db.modules.add(module_data)
         await self.db.commit()
-        await cache.delete(f"modules:project:{project_id}")
+        await cache.delete(
+            f"modules:project:{project_id}",
+            f"project:{user_id}:{project_id}",
+            f"projects:user:{user_id}",
+        )
         return module
 
     async def put_module(self, module_id: UUID, project_id: UUID, modules_data: ModuleCreateRequestSchema):

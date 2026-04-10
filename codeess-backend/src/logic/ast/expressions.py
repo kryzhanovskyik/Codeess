@@ -26,7 +26,11 @@ class Add(Expression):
         self.operands = operands
 
     def eval(self, runtime) -> Any:
-        return sum(op.eval(runtime) for op in self.operands)
+        vals = [op.eval(runtime) for op in self.operands]
+        result = vals[0]
+        for v in vals[1:]:
+            result = result + v
+        return result
     
 class Subtract(Expression):
     def __init__(self, operands: List[Expression]):

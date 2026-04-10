@@ -13,7 +13,7 @@ from src.models.modules import ModuleModel
 from src.logic.interpreter.runner import run_from_json
 
 
-_MODULE_AST_TTL = 60 * 20  # 20 minutes
+_MODULE_AST_TTL = 60 * 2  # 2 minutes
 
 
 async def _get_ast_json(session, module_id: UUID) -> dict | None:

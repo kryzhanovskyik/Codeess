@@ -8,7 +8,16 @@ class Assign(Statement):
         self.value = value
 
     def execute(self, runtime):
-        runtime.set(self.name, self.value.eval(runtime))
+        val = self.value.eval(runtime)
+        if '.' in self.name:
+            obj_name, attr = self.name.split('.', 1)
+            obj = runtime.get(obj_name)
+            if hasattr(obj, 'set_attr'):
+                obj.set_attr(attr, val)
+            else:
+                setattr(obj, attr, val)
+        else:
+            runtime.set(self.name, val)
 
 class Print(Statement):
     def __init__(self, value: Expression):
@@ -224,6 +233,69 @@ class ExprStatement(Statement):
         
     def execute(self, runtime):
         self.expr.eval(runtime)
+
+
+class ForRange(Statement):
+    """Implements `for <var> in range(<start>, <end>):` iteration.
+    
+    This is the idiomatic Python counted loop. The loop variable is scoped
+    to each iteration and increments from start (inclusive) to end (exclusive).
+    Protected against infinite loops by the While guard (max 10k iterations).
+    
+    AST JSON form:
+      {"type": "for_range", "var": "i", "start": <expr>, "end": <expr>, "body": <block>}
+    """
+    def __init__(self, var_name: str, start, end, body):
+        self.var_name = var_name
+        self.start = start
+        self.end = end
+        self.body = body
+
+    def execute(self, runtime):
+        start = int(self.start.eval(runtime))
+        end = int(self.end.eval(runtime))
+        for i in range(start, end):
+            runtime.push_scope()
+            try:
+                runtime.set(self.var_name, i)
+                try:
+                    self.body.execute(runtime)
+                except BreakSignal:
+                    break
+                except ContinueSignal:
+                    continue
+            finally:
+                runtime.pop_scope()
+
+
+class ForEach(Statement):
+    """Implements `for <var> in <iterable>:` iteration.
+    
+    Used to iterate over any iterable value (list, string, dict keys, range, etc.).
+    The loop variable is scoped to each iteration block.
+    
+    AST JSON form:
+      {"type": "for_each", "var": "item", "iterable": <expr>, "body": <block>}
+    """
+    def __init__(self, var_name: str, iterable, body):
+        self.var_name = var_name
+        self.iterable = iterable
+        self.body = body
+
+    def execute(self, runtime):
+        items = self.iterable.eval(runtime)
+        for item in items:
+            runtime.push_scope()
+            try:
+                runtime.set(self.var_name, item)
+                try:
+                    self.body.execute(runtime)
+                except BreakSignal:
+                    break
+                except ContinueSignal:
+                    continue
+            finally:
+                runtime.pop_scope()
 
 
 class BoundMethod:

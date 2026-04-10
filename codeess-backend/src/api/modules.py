@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from src.api.dependencies import DBDep, ModuleDep, ProjectDep, ValidModuleDep
+from src.api.dependencies import DBDep, ModuleDep, ProjectDep, UserIdDep, ValidModuleDep
 from src.api.exceptions import ModuleNotFoundHTTPException, NoFieldsProvidedHTTPException
 from src.exceptions import ModuleNotFoundException, NoFieldsProvidedException
 from src.schemas.modules import ModuleCreateRequestSchema, ModulePatchSchema
@@ -24,13 +24,14 @@ async def get_module(
     return module
 
 
-@router.post("/projects/{project_id}/modules/")
+@router.post("/projects/{project_id}/modules")
 async def create_module(
     db: DBDep,
     project: ProjectDep,
+    user_id: UserIdDep,
     modules_data: ModuleCreateRequestSchema,
 ):
-    new_module = await ModulesService(db).add_module(project_id=project.id, modules_data=modules_data)
+    new_module = await ModulesService(db).add_module(project_id=project.id, user_id=user_id, modules_data=modules_data)
     return {
         "status": "success",
         "module": new_module,

@@ -10,7 +10,7 @@ from src.logic.ast.expressions import (
 from src.logic.ast.statements import (
     Assign, Print,
     If, Block, TryExcept, ExceptHandler,
-    While, Repeat,
+    While, Repeat, ForRange, ForEach,
     Break, Continue,
     Return, Raise,
     ExprStatement, ClassDef, FunctionDef,
@@ -128,7 +128,24 @@ def build_statement(data) -> Statement:
             build_expression(data["condition"]),
             build_block(data["body"])
         )
-    
+
+    if node_type == "for_range":
+        # {"type": "for_range", "var": "i", "start": <expr>, "end": <expr>, "body": <block>}
+        return ForRange(
+            data["var"],
+            build_expression(data["start"]),
+            build_expression(data["end"]),
+            build_block(data["body"])
+        )
+
+    if node_type == "for_each":
+        # {"type": "for_each", "var": "item", "iterable": <expr>, "body": <block>}
+        return ForEach(
+            data["var"],
+            build_expression(data["iterable"]),
+            build_block(data["body"])
+        )
+
     if node_type == "repeat":
         return Repeat(
             build_expression(data["times"]),

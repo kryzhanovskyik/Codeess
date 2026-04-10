@@ -1,17 +1,30 @@
-FROM python:3.12-slim
+FROM python:3.12.3
+
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    POETRY_HOME="/opt/poetry" \
+    POETRY_VIRTUALENVS_CREATE=false \
+    POETRY_NO_INTERACTION=1
+
+ENV PATH="$POETRY_HOME/bin:$PATH"
+
+
+RUN pip install poetry
+
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y build-essential && rm -rf /var/lib/apt/lists/*
-
-RUN pip install --no-cache-dir poetry
 
 COPY pyproject.toml poetry.lock* ./
-RUN poetry config virtualenvs.create false \
- && poetry install --no-interaction --no-ansi --no-root
+
+
+RUN poetry install --no-root --no-directory
+
 
 COPY . .
 
-ENV PYTHONPATH=/app/src
 
-CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
+#CMD ["poetry", "run", "python", "src/backend/main.py"]
+#CMD alembic upgrade head; poetry run python src/backend/main.py
+CMD ["sh", "-c", "alembic upgrade head && python src/main.py"]

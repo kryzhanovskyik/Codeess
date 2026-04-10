@@ -19,7 +19,8 @@ class ProjectModel(Base):
     description: Mapped[str] = mapped_column(String, nullable=True)
 
     modules: Mapped[list["ModuleModel"]] = relationship(
-        cascade="all, delete-orphan"
+        cascade="all, delete-orphan",
+        lazy="selectin",
     )
 
     updated_at: Mapped[datetime] = mapped_column(

@@ -11,9 +11,10 @@ ALLOWED_MODULES = {
 
 
 class Runtime:
-    def __init__(self):
+    def __init__(self, inputs: list[str] | None = None):
         self.scopes: list[dict[str, object]] = [{}]
         self.output: list[str] = []
+        self._inputs: list[str] = list(inputs) if inputs else []
         self.builtins = {
             "len": len,
             "range": range,
@@ -28,6 +29,7 @@ class Runtime:
             "max": max,
             "abs": abs,
             "print": self._builtin_print,
+            "input": self._builtin_input,
             "type": type,
         }
         self._module_cache = {}
@@ -36,6 +38,15 @@ class Runtime:
         s = " ".join(str(a) for a in args)
         self.output.append(s)
         return None
+
+    def _builtin_input(self, prompt: str = "") -> str:
+        if prompt:
+            self.output.append(str(prompt))
+        if self._inputs:
+            value = self._inputs.pop(0)
+            self.output.append(str(value))
+            return value
+        return ""
 
     def import_module(self, module_name: str):
         """Load and execute a module by name, cache and return its exports."""

@@ -107,6 +107,12 @@ def build_expression(data) -> Expression:
 
 
 def build_statement(data) -> Statement:
+    stmt = _build_statement_inner(data)
+    _attach_block_id(stmt, data)
+    return stmt
+
+
+def _build_statement_inner(data) -> Statement:
     node_type = data["type"]
 
     if node_type == "assign":
@@ -198,6 +204,14 @@ def build_statement(data) -> Statement:
         return Import(data["module"], data.get("as"))
 
     raise ValueError(f"Unknown statement type: {node_type}")
+
+
+def _attach_block_id(stmt: Statement, data: dict) -> Statement:
+    """Copy blockId from _meta onto the statement so errors can reference it."""
+    meta = data.get("_meta")
+    if meta and isinstance(meta, dict):
+        stmt.block_id = meta.get("blockId")
+    return stmt
 
 
 def build_block(data) -> Block:

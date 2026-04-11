@@ -51,14 +51,16 @@ async def _execute_run(run_id: UUID):
         await session.commit()
 
         try:
-            runtime = run_from_json(ast_json)
+            inputs = run.input_json.get("inputs", []) if run.input_json else []
+            runtime = run_from_json(ast_json, inputs=inputs)
             run.status = "done"
             run.output_json = {
                 "output": runtime.output,
             }
         except Exception as e:
             run.status = "failed"
-            run.errors = str(e)
+            block_id = getattr(e, 'block_id', None)
+            run.errors = json.dumps({"message": str(e), "blockId": block_id}) if block_id else str(e)
             run.output_json = None
         finally:
             run.finished_at = datetime.now(timezone.utc)

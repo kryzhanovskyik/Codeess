@@ -65,7 +65,7 @@ class ModulesService(BaseService):
         )
         return module
 
-    async def put_module(self, module_id: UUID, project_id: UUID, modules_data: ModuleCreateRequestSchema):
+    async def put_module(self, module_id: UUID, project_id: UUID, user_id: UUID, modules_data: ModuleCreateRequestSchema):
         module_data = ModuleCreateSchema(project_id=project_id, **modules_data.model_dump())
         await self.db.modules.edit(module_data, id=module_id, project_id=project_id)
         await self.db.commit()
@@ -73,11 +73,13 @@ class ModulesService(BaseService):
             f"module:{module_id}",
             f"modules:project:{project_id}",
             f"module:ast:{module_id}",
+            f"project:{user_id}:{project_id}",
+            f"projects:user:{user_id}",
         )
         module = await self.get_module_by_id_and_project_id(module_id, project_id)
         return module
 
-    async def patch_module(self, module_id: UUID, project_id: UUID, modules_data: ModulePatchSchema):
+    async def patch_module(self, module_id: UUID, project_id: UUID, user_id: UUID, modules_data: ModulePatchSchema):
         update_data = modules_data.model_dump(exclude_unset=True)
         if not update_data:
             raise NoFieldsProvidedException
@@ -88,15 +90,19 @@ class ModulesService(BaseService):
             f"module:{module_id}",
             f"modules:project:{project_id}",
             f"module:ast:{module_id}",
+            f"project:{user_id}:{project_id}",
+            f"projects:user:{user_id}",
         )
         module = await self.get_module_by_id_and_project_id(module_id, project_id)
         return module
 
-    async def delete_module(self, module_id: UUID, project_id: UUID):
+    async def delete_module(self, module_id: UUID, project_id: UUID, user_id: UUID):
         await self.db.modules.delete(id=module_id, project_id=project_id)
         await self.db.commit()
         await cache.delete(
             f"module:{module_id}",
             f"modules:project:{project_id}",
             f"module:ast:{module_id}",
+            f"project:{user_id}:{project_id}",
+            f"projects:user:{user_id}",
         )

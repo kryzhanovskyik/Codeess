@@ -34,7 +34,14 @@ class Block(Statement):
         runtime.push_scope()
         try:
             for stmt in self.body:
-                stmt.execute(runtime)
+                try:
+                    stmt.execute(runtime)
+                except (BreakSignal, ContinueSignal, ReturnSignal):
+                    raise
+                except Exception as e:
+                    if not hasattr(e, 'block_id'):
+                        e.block_id = getattr(stmt, 'block_id', None)
+                    raise
         finally:
             runtime.pop_scope()
 

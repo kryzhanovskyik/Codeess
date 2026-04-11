@@ -42,10 +42,11 @@ async def create_module(
 async def put_module(
     db: DBDep,
     module: ValidModuleDep,
+    user_id: UserIdDep,
     modules_data: ModuleCreateRequestSchema,
 ):
     try:
-        new_module = await ModulesService(db).put_module(module_id=module.id, project_id=module.project_id, modules_data=modules_data)
+        new_module = await ModulesService(db).put_module(module_id=module.id, project_id=module.project_id, user_id=user_id, modules_data=modules_data)
     except ModuleNotFoundException:
         raise ModuleNotFoundHTTPException
     
@@ -58,10 +59,11 @@ async def put_module(
 async def patch_module(
     db: DBDep,
     module: ValidModuleDep,
+    user_id: UserIdDep,
     modules_data: ModulePatchSchema,
 ):
     try:
-        new_module = await ModulesService(db).patch_module(module_id=module.id, project_id=module.project_id, modules_data=modules_data)
+        new_module = await ModulesService(db).patch_module(module_id=module.id, project_id=module.project_id, user_id=user_id, modules_data=modules_data)
     except ModuleNotFoundException:
         raise ModuleNotFoundHTTPException
     except NoFieldsProvidedException:
@@ -77,10 +79,11 @@ async def patch_module(
 async def delete_module(
     db: DBDep,
     module: ValidModuleDep,
+    user_id: UserIdDep,
 ):
     """Deletes a module by its ID."""
     try:
-        await ModulesService(db).delete_module(module_id=module.id, project_id=module.project_id)
+        await ModulesService(db).delete_module(module_id=module.id, project_id=module.project_id, user_id=user_id)
     except ModuleNotFoundException:
         raise ModuleNotFoundHTTPException
 

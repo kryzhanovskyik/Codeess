@@ -6,8 +6,13 @@ class Program:
     def __init__(self, body: list[Statement]):
         self.body = body
 
-    def run(self) -> Runtime:
-        runtime = Runtime()
+    def run(self, inputs: list[str] | None = None) -> Runtime:
+        runtime = Runtime(inputs=inputs)
         for stmt in self.body:
-            stmt.execute(runtime)
+            try:
+                stmt.execute(runtime)
+            except Exception as e:
+                if not hasattr(e, 'block_id'):
+                    e.block_id = getattr(stmt, 'block_id', None)
+                raise
         return runtime

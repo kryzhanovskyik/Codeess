@@ -46,6 +46,7 @@ export interface RunReadSchema {
 export interface ASTMeta {
   blockType: string;
   fields: Record<string, string>;
+  blockId?: string;
   childrenCount?: number;
 }
 

@@ -423,7 +423,7 @@ function groupIfBlocks(blocks: BlockData[]): GroupedItem[] {
 // ─── Single Block → ASTStatement[] ───────────────────────────────────────────
 
 function meta(block: BlockData): ASTMeta {
-  return { blockType: block.type, fields: { ...block.fields } };
+  return { blockType: block.type, fields: { ...block.fields }, blockId: block.id };
 }
 
 /**
@@ -677,6 +677,16 @@ function blockToStatements(block: BlockData): ASTStatement[] {
         {
           type: "print",
           value: parseFString(f.value ?? ""),
+          _meta: meta(block),
+        },
+      ];
+    }
+
+    case "print_var": {
+      return [
+        {
+          type: "print",
+          value: parseValueToExpr(f.value ?? "None"),
           _meta: meta(block),
         },
       ];

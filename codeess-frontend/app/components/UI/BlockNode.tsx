@@ -32,6 +32,7 @@ export type BlockType =
   | "init"
   | "print"
   | "print_f"
+  | "print_var"
   | "comment"
   | "instantiate"
   | "call_method";
@@ -53,6 +54,17 @@ interface BlockNodeProps {
   onToggleCollapse: (id: string) => void;
   /** Called when a block type is dropped onto this node's children zone */
   onAddChild: (parentId: string, blockType: BlockType) => void;
+  // Drag-to-reorder
+  draggingId?: string | null;
+  dropTarget?: { id: string; pos: "before" | "after" } | null;
+  onBlockDragStart: (id: string) => void;
+  onBlockDragOver: (id: string, pos: "before" | "after") => void;
+  onBlockDrop: () => void;
+  onBlockDragEnd: () => void;
+  // Palette insert
+  onPaletteInsert: (targetId: string, pos: "before" | "after", blockType: BlockType) => void;
+  // Error highlight
+  errorBlockId?: string | null;
 }
 
 const BLOCK_META: Record<string, {
@@ -270,6 +282,18 @@ const BLOCK_META: Record<string, {
       </span>
     ),
   },
+  print_var: {
+    color: "#06b6d4", bg: "rgba(6,182,212,0.06)", border: "rgba(6,182,212,0.2)",
+    icon: Terminal, label: "Print (var)",
+    renderContent: (f) => (
+      <span>
+        <span style={{ color: "#a855f7" }}>print</span>
+        <span>(</span>
+        <span style={{ color: "#f59e0b" }}>{f.value || "my_variable"}</span>
+        <span>)</span>
+      </span>
+    ),
+  },
   comment: {
     color: "#6b7280", bg: "rgba(107,114,128,0.06)", border: "rgba(107,114,128,0.2)",
     icon: X, label: "Comment",
@@ -297,7 +321,7 @@ const BLOCK_META: Record<string, {
 
 const CONTAINER_TYPES: BlockType[] = ["for_range", "for_list", "while_loop", "if", "elif", "else", "def_function", "class_def", "method_def", "init"];
 
-export default function BlockNode({ block, onSelect, selectedId, onDelete, onToggleCollapse, onAddChild }: BlockNodeProps) {
+export default function BlockNode({ block, onSelect, selectedId, onDelete, onToggleCollapse, onAddChild, draggingId, dropTarget, onBlockDragStart, onBlockDragOver, onBlockDrop, onBlockDragEnd, onPaletteInsert, errorBlockId }: BlockNodeProps) {
   const [childDragOver, setChildDragOver] = useState(false);
   const meta = BLOCK_META[block.type];
   if (!meta) return null;
@@ -305,19 +329,67 @@ export default function BlockNode({ block, onSelect, selectedId, onDelete, onTog
   const Icon = meta.icon;
   const isContainer = CONTAINER_TYPES.includes(block.type);
   const isSelected = selectedId === block.id;
+  const isError = errorBlockId === block.id;
   const hasChildren = isContainer && block.children && block.children.length > 0;
   const indentPx = block.indent * 24;
 
+  const isDraggingThis = draggingId === block.id;
+
   return (
     <div style={{ paddingLeft: indentPx }}>
+      {/* Drop indicator — before */}
+      {dropTarget?.id === block.id && dropTarget.pos === "before" && (
+        <div className="h-0.5 rounded-full mb-1" style={{ background: meta.color }} />
+      )}
+
       {/* Block card */}
       <div
-        className="flex items-stretch rounded-lg overflow-hidden mb-1.5 cursor-pointer transition-all block-shadow"
+        className="flex items-stretch rounded-lg overflow-hidden mb-1.5 transition-all block-shadow"
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData("move-block-id", block.id);
+          e.dataTransfer.effectAllowed = "move";
+          e.stopPropagation();
+          onBlockDragStart(block.id);
+        }}
+        onDragEnd={(e) => {
+          e.stopPropagation();
+          onBlockDragEnd();
+        }}
+        onDragOver={(e) => {
+          const isMoveBlock = e.dataTransfer.types.includes("move-block-id");
+          const isPalette = e.dataTransfer.types.includes("blocktype");
+          if (!isMoveBlock && !isPalette) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          const pos: "before" | "after" = e.clientY < rect.top + rect.height / 2 ? "before" : "after";
+          onBlockDragOver(block.id, pos);
+        }}
+        onDrop={(e) => {
+          e.stopPropagation();
+          if (e.dataTransfer.types.includes("move-block-id")) {
+            e.preventDefault();
+            onBlockDrop();
+          } else {
+            const blockType = e.dataTransfer.getData("blockType") as BlockType;
+            if (blockType) {
+              e.preventDefault();
+              const rect = e.currentTarget.getBoundingClientRect();
+              const pos: "before" | "after" = e.clientY < rect.top + rect.height / 2 ? "before" : "after";
+              onPaletteInsert(block.id, pos, blockType);
+            }
+          }
+        }}
         style={{
           background: meta.bg,
-          border: `1px solid ${isSelected ? meta.color : meta.border}`,
-          outline: isSelected ? `2px solid ${meta.color}33` : "none",
+          border: isError ? "1px solid #f43f5e" : `1px solid ${isSelected ? meta.color : meta.border}`,
+          outline: isError ? "2px solid rgba(244,63,94,0.35)" : isSelected ? `2px solid ${meta.color}33` : "none",
           outlineOffset: 2,
+          userSelect: "none",
+          opacity: isDraggingThis ? 0.4 : 1,
+          cursor: isDraggingThis ? "grabbing" : "pointer",
+          transition: "opacity 0.15s",
         }}
         onClick={() => onSelect(block.id)}
       >
@@ -379,9 +451,13 @@ export default function BlockNode({ block, onSelect, selectedId, onDelete, onTog
         <div
           className="ml-4 pl-3 mb-1.5"
           style={{ borderLeft: `1px dashed ${meta.color}40` }}
-          onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setChildDragOver(true); }}
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes("move-block-id")) return; // child block cards handle this
+            e.preventDefault(); e.stopPropagation(); setChildDragOver(true);
+          }}
           onDragLeave={(e) => { e.stopPropagation(); setChildDragOver(false); }}
           onDrop={(e) => {
+            if (e.dataTransfer.types.includes("move-block-id")) return;
             e.preventDefault();
             e.stopPropagation();
             setChildDragOver(false);
@@ -390,7 +466,7 @@ export default function BlockNode({ block, onSelect, selectedId, onDelete, onTog
           }}
         >
           {block.children!.map((child) => (
-            <BlockNode
+          <BlockNode
               key={child.id}
               block={child}
               onSelect={onSelect}
@@ -398,6 +474,14 @@ export default function BlockNode({ block, onSelect, selectedId, onDelete, onTog
               onDelete={onDelete}
               onToggleCollapse={onToggleCollapse}
               onAddChild={onAddChild}
+              draggingId={draggingId}
+              dropTarget={dropTarget}
+              onBlockDragStart={onBlockDragStart}
+              onBlockDragOver={onBlockDragOver}
+              onBlockDrop={onBlockDrop}
+              onBlockDragEnd={onBlockDragEnd}
+              onPaletteInsert={onPaletteInsert}
+              errorBlockId={errorBlockId}
             />
           ))}
           {/* Drop indicator at bottom of children list */}
@@ -424,9 +508,13 @@ export default function BlockNode({ block, onSelect, selectedId, onDelete, onTog
             color: childDragOver ? meta.color : "var(--text-dim)",
             background: childDragOver ? `${meta.color}0d` : "transparent",
           }}
-          onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setChildDragOver(true); }}
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes("move-block-id")) return;
+            e.preventDefault(); e.stopPropagation(); setChildDragOver(true);
+          }}
           onDragLeave={(e) => { e.stopPropagation(); setChildDragOver(false); }}
           onDrop={(e) => {
+            if (e.dataTransfer.types.includes("move-block-id")) return;
             e.preventDefault();
             e.stopPropagation();
             setChildDragOver(false);
@@ -436,6 +524,10 @@ export default function BlockNode({ block, onSelect, selectedId, onDelete, onTog
         >
           <span className="pl-2">{childDragOver ? "Drop to add" : "Drop blocks here…"}</span>
         </div>
+      )}
+      {/* Drop indicator — after: always at the very end, below all children */}
+      {dropTarget?.id === block.id && dropTarget.pos === "after" && (
+        <div className="h-0.5 rounded-full mt-0.5 mb-1" style={{ background: meta.color }} />
       )}
     </div>
   );

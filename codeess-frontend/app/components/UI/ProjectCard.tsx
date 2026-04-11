@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
   Clock,
@@ -7,7 +8,10 @@ import {
   MoreHorizontal,
   PlayCircle,
   FolderOpen,
+  Pencil,
+  Trash2,
 } from "lucide-react";
+import HighlightText from "./HighlightText";
 
 interface ProjectCardProps {
   id: string;
@@ -16,6 +20,9 @@ interface ProjectCardProps {
   moduleCount: number;
   lastRun?: string;
   status?: "idle" | "running" | "error" | "success";
+  highlightIndices?: number[];
+  onRenameClick?: () => void;
+  onDeleteClick?: () => void;
 }
 
 const statusColors = {
@@ -39,7 +46,24 @@ export default function ProjectCard({
   moduleCount,
   lastRun,
   status = "idle",
+  highlightIndices = [],
+  onRenameClick,
+  onDeleteClick,
 }: ProjectCardProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [menuOpen]);
+
   return (
     <Link
       href={`/projects/${id}`}
@@ -57,13 +81,42 @@ export default function ProjectCard({
         >
           <FolderOpen className="w-5 h-5" style={{ color: "var(--primary)" }} />
         </div>
-        <button
-          className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg"
-          style={{ color: "var(--text-dim)" }}
-          onClick={(e) => e.preventDefault()}
-        >
-          <MoreHorizontal className="w-4 h-4" />
-        </button>
+        <div className="relative" ref={menuRef}>
+          <button
+            className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg hover:bg-white/5"
+            style={{ color: "var(--text-dim)" }}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenuOpen((v) => !v); }}
+          >
+            <MoreHorizontal className="w-4 h-4" />
+          </button>
+          {menuOpen && (
+            <div
+              className="absolute right-0 top-full mt-1 z-50 min-w-32.5 rounded-lg py-1 shadow-xl"
+              style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)" }}
+            >
+              {onRenameClick && (
+                <button
+                  className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left transition-colors hover:bg-white/5"
+                  style={{ color: "var(--text)" }}
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenuOpen(false); onRenameClick(); }}
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Rename
+                </button>
+              )}
+              {onDeleteClick && (
+                <button
+                  className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left transition-colors hover:bg-white/5"
+                  style={{ color: "var(--error)" }}
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenuOpen(false); onDeleteClick(); }}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Name & description */}
@@ -71,7 +124,7 @@ export default function ProjectCard({
         className="font-semibold text-base mb-1 transition-colors group-hover:text-white"
         style={{ color: "var(--text)" }}
       >
-        {name}
+        <HighlightText text={name} indices={highlightIndices} />
       </h3>
       {description && (
         <p

@@ -17,7 +17,7 @@ const navItems = [
 ];
 
 const bottomItems = [
-  { icon: HelpCircle, label: "Help", href: "#" },
+  { icon: HelpCircle, label: "Guide", href: "/guide" },
   { icon: Settings, label: "Settings", href: "#" },
   { icon: User, label: "Account", href: "#" },
 ];
@@ -83,29 +83,35 @@ export default function Sidebar() {
 
       {/* Bottom items */}
       <div className="flex flex-col items-center gap-1">
-        {bottomItems.map((item) => (
-          <Link
-            key={item.label}
-            href={item.href}
-            title={item.label}
-            className="w-10 h-10 rounded-lg flex items-center justify-center transition-all group relative"
-            style={{ color: "var(--text-dim)" }}
-          >
-            <item.icon className="w-5 h-5" />
-            <span
-              className="absolute left-14 text-xs px-2 py-1 rounded-md pointer-events-none whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity"
+        {bottomItems.map((item) => {
+          const active = item.href !== "#" && pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.label}
+              href={item.href}
+              title={item.label}
+              className="w-10 h-10 rounded-lg flex items-center justify-center transition-all group relative"
               style={{
-                background: "var(--surface-elevated)",
-                color: "var(--text)",
-                border: "1px solid var(--border)",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
-                zIndex: 100,
+                background: active ? "rgba(99,102,241,0.15)" : "transparent",
+                color: active ? "var(--primary)" : "var(--text-dim)",
               }}
             >
-              {item.label}
-            </span>
-          </Link>
-        ))}
+              <item.icon className="w-5 h-5" />
+              <span
+                className="absolute left-14 text-xs px-2 py-1 rounded-md pointer-events-none whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity"
+                style={{
+                  background: "var(--surface-elevated)",
+                  color: "var(--text)",
+                  border: "1px solid var(--border)",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
+                  zIndex: 100,
+                }}
+              >
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
       </div>
     </aside>
   );

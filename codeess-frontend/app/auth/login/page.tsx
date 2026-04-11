@@ -31,6 +31,7 @@ export default function LoginPage() {
     <div
       className="min-h-screen flex items-center justify-center px-4"
       style={{ background: "var(--bg)" }}
+      suppressHydrationWarning
     >
       <div
         className="w-full max-w-sm p-8 rounded-2xl"
@@ -39,6 +40,7 @@ export default function LoginPage() {
           border: "1px solid var(--border)",
           boxShadow: "0 20px 60px rgba(0,0,0,0.4)",
         }}
+        suppressHydrationWarning
       >
         {/* Logo */}
         <div className="flex items-center gap-2 mb-8">

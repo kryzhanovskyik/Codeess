@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { Save, Play, ChevronLeft, Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import { Save, Play, ChevronLeft, Loader2, CheckCircle, AlertCircle, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import BlockCanvas from "./BlockCanvas";
 import RunOutput from "./RunOutput";
 import { blocksToAST } from "@/app/lib/astGenerator";
@@ -12,6 +13,22 @@ import type { BlockData } from "./BlockNode";
 import type { ASTProgram, RunReadSchema } from "@/app/lib/types";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
+
+interface InputPrompt {
+  name: string;
+  prompt: string;
+}
+
+function collectInputBlocks(blocks: BlockData[]): InputPrompt[] {
+  const result: InputPrompt[] = [];
+  for (const b of blocks) {
+    if (b.type === "variable_input") {
+      result.push({ name: b.fields.name || "user_input", prompt: b.fields.prompt || "Enter a value: " });
+    }
+    if (b.children) result.push(...collectInputBlocks(b.children));
+  }
+  return result;
+}
 
 interface ModuleEditorProps {
   moduleId: string;
@@ -28,6 +45,7 @@ export default function ModuleEditor({
   projectName,
   initialAstJson,
 }: ModuleEditorProps) {
+  const router = useRouter();
   const [blocks, setBlocks] = useState<BlockData[]>(() =>
     initialAstJson ? astToBlocks(initialAstJson) : []
   );
@@ -35,6 +53,29 @@ export default function ModuleEditor({
   const [isRunning, setIsRunning] = useState(false);
   const [run, setRun] = useState<RunReadSchema | null>(null);
   const [showOutput, setShowOutput] = useState(false);
+
+  // Error highlight
+  const [errorBlockId, setErrorBlockId] = useState<string | null>(null);
+
+  // Parse blockId from run errors whenever run changes
+  useEffect(() => {
+    if (!run) { setErrorBlockId(null); return; }
+    if (run.status === "failed" && run.errors) {
+      try {
+        const parsed = JSON.parse(run.errors);
+        setErrorBlockId(parsed.blockId ?? null);
+      } catch {
+        setErrorBlockId(null);
+      }
+    } else {
+      setErrorBlockId(null);
+    }
+  }, [run]);
+
+  // Input dialog state
+  const [showInputDialog, setShowInputDialog] = useState(false);
+  const [inputPrompts, setInputPrompts] = useState<InputPrompt[]>([]);
+  const [inputValues, setInputValues] = useState<string[]>([]);
 
   // Reset save status badge after 3 s
   useEffect(() => {
@@ -50,17 +91,34 @@ export default function ModuleEditor({
       const ast = blocksToAST(blocks);
       await patchModule(moduleId, { ast_json: ast });
       setSaveStatus("saved");
+      router.refresh();
     } catch {
       setSaveStatus("error");
     }
-  }, [blocks, moduleId]);
+  }, [blocks, moduleId, router]);
+
+  const executeRun = useCallback(async (inputs: string[]) => {
+    setErrorBlockId(null);
+    setIsRunning(true);
+    setShowOutput(true);
+    setRun(null);
+    try {
+      const { run: newRun } = await createRun(moduleId, { inputs });
+      setRun(newRun);
+      const finalRun = await pollRun(moduleId, newRun.id, (partial) => setRun(partial));
+      setRun(finalRun);
+    } catch {
+      // keep whatever partial run we have
+    } finally {
+      setIsRunning(false);
+    }
+  }, [moduleId]);
 
   const handleRun = useCallback(async () => {
     // Save first so the backend runs the latest code
     setSaveStatus("saving");
-    let ast: ASTProgram;
     try {
-      ast = blocksToAST(blocks);
+      const ast = blocksToAST(blocks);
       await patchModule(moduleId, { ast_json: ast });
       setSaveStatus("saved");
     } catch {
@@ -68,24 +126,20 @@ export default function ModuleEditor({
       return;
     }
 
-    setIsRunning(true);
-    setShowOutput(true);
-    setRun(null);
-
-    try {
-      const { run: newRun } = await createRun(moduleId, {});
-      setRun(newRun);
-
-      const finalRun = await pollRun(moduleId, newRun.id, (partial) => {
-        setRun(partial);
-      });
-      setRun(finalRun);
-    } catch {
-      // poll or createRun failed — keep whatever partial run we have
-    } finally {
-      setIsRunning(false);
+    const prompts = collectInputBlocks(blocks);
+    if (prompts.length > 0) {
+      setInputPrompts(prompts);
+      setInputValues(prompts.map(() => ""));
+      setShowInputDialog(true);
+    } else {
+      await executeRun([]);
     }
-  }, [blocks, moduleId]);
+  }, [blocks, moduleId, executeRun]);
+
+  const handleInputSubmit = useCallback(async () => {
+    setShowInputDialog(false);
+    await executeRun(inputValues);
+  }, [inputValues, executeRun]);
 
   // Keyboard shortcut: Ctrl/Cmd+S to save
   useEffect(() => {
@@ -101,6 +155,88 @@ export default function ModuleEditor({
 
   return (
     <div className="flex flex-col" style={{ height: "100%", overflow: "hidden" }}>
+      {/* Input dialog */}
+      {showInputDialog && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          style={{ background: "rgba(0,0,0,0.6)" }}
+        >
+          <div
+            className="rounded-xl p-6 flex flex-col gap-4"
+            style={{
+              background: "var(--surface)",
+              border: "1px solid var(--border)",
+              minWidth: 360,
+              maxWidth: 480,
+              width: "90%",
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold" style={{ color: "var(--text)" }}>
+                Program Inputs
+              </h2>
+              <button
+                onClick={() => setShowInputDialog(false)}
+                className="p-1 rounded transition-colors"
+                style={{ color: "var(--text-dim)" }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+              Your program uses <code style={{ color: "var(--primary)" }}>input()</code>. Provide values below — they will be fed in order.
+            </p>
+            <div className="flex flex-col gap-3">
+              {inputPrompts.map((ip, i) => (
+                <div key={i}>
+                  <label
+                    className="block text-xs font-medium mb-1"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    <span style={{ color: "var(--primary)" }}>{ip.name}</span>
+                    {" — "}{ip.prompt}
+                  </label>
+                  <input
+                    type="text"
+                    autoFocus={i === 0}
+                    value={inputValues[i] ?? ""}
+                    onChange={(e) => {
+                      const next = [...inputValues];
+                      next[i] = e.target.value;
+                      setInputValues(next);
+                    }}
+                    onKeyDown={(e) => { if (e.key === "Enter") handleInputSubmit(); }}
+                    className="w-full px-3 py-2 rounded-lg text-sm font-mono outline-none"
+                    style={{
+                      background: "var(--surface-elevated)",
+                      border: "1px solid var(--border)",
+                      color: "var(--text)",
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 mt-1">
+              <button
+                onClick={() => setShowInputDialog(false)}
+                className="px-3 py-1.5 rounded-lg text-sm"
+                style={{ color: "var(--text-muted)", background: "var(--surface-elevated)", border: "1px solid var(--border)" }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleInputSubmit}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium"
+                style={{ background: "var(--primary)", color: "#fff" }}
+              >
+                <Play className="w-3.5 h-3.5" />
+                Run
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Top toolbar */}
       <div
         className="flex items-center justify-between px-4 py-2 shrink-0"
@@ -194,7 +330,7 @@ export default function ModuleEditor({
       {/* Canvas + output */}
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className="flex-1 overflow-hidden">
-          <BlockCanvas blocks={blocks} onBlocksChange={setBlocks} />
+          <BlockCanvas blocks={blocks} onBlocksChange={setBlocks} errorBlockId={errorBlockId} />
         </div>
 
         {showOutput && (

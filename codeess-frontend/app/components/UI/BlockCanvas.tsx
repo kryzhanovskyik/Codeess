@@ -77,10 +77,13 @@ const DEFAULT_FIELDS: Record<BlockType, Record<string, string>> = {
   init: { params: "" },
   print: { value: "Hello, World!" },
   print_f: { value: "Value: {x}" },
+  print_var: { value: "my_variable" },
   comment: { text: "Your comment here" },
   instantiate: { varName: "obj", className: "MyClass", args: "" },
   call_method: { obj: "obj", method: "my_method", args: "" },
 };
+
+// ─── Tree mutation utilities ──────────────────────────────────────────────────
 
 function deleteBlockById(blocks: BlockData[], id: string): BlockData[] {
   return blocks
@@ -126,13 +129,74 @@ function findBlockById(blocks: BlockData[], id: string): BlockData | null {
   return null;
 }
 
+function extractBlock(blocks: BlockData[], id: string): [BlockData[], BlockData | null] {
+  const remaining: BlockData[] = [];
+  let extracted: BlockData | null = null;
+  for (const b of blocks) {
+    if (b.id === id) {
+      extracted = b;
+    } else if (b.children) {
+      const [newChildren, found] = extractBlock(b.children, id);
+      if (found) {
+        extracted = found;
+        remaining.push({ ...b, children: newChildren });
+      } else {
+        remaining.push(b);
+      }
+    } else {
+      remaining.push(b);
+    }
+  }
+  return [remaining, extracted];
+}
+
+function insertBlock(
+  blocks: BlockData[],
+  targetId: string,
+  block: BlockData,
+  position: "before" | "after"
+): [BlockData[], boolean] {
+  const result: BlockData[] = [];
+  let inserted = false;
+  for (const b of blocks) {
+    if (b.id === targetId) {
+      if (position === "before") result.push(block);
+      result.push(b);
+      if (position === "after") result.push(block);
+      inserted = true;
+    } else if (b.children) {
+      const [newChildren, found] = insertBlock(b.children, targetId, block, position);
+      result.push({ ...b, children: newChildren });
+      if (found) inserted = true;
+    } else {
+      result.push(b);
+    }
+  }
+  return [result, inserted];
+}
+
+function moveBlock(
+  blocks: BlockData[],
+  fromId: string,
+  toId: string,
+  position: "before" | "after"
+): BlockData[] {
+  if (fromId === toId) return blocks;
+  const [remaining, extracted] = extractBlock(blocks, fromId);
+  if (!extracted) return blocks;
+  const [result] = insertBlock(remaining, toId, extracted, position);
+  return result;
+}
+
 interface BlockCanvasProps {
   /** When provided, the canvas is controlled — caller owns blocks state. */
   blocks?: BlockData[];
   onBlocksChange?: (blocks: BlockData[]) => void;
+  /** Block ID to highlight with an error ring. */
+  errorBlockId?: string | null;
 }
 
-export default function BlockCanvas({ blocks: propBlocks, onBlocksChange }: BlockCanvasProps = {}) {
+export default function BlockCanvas({ blocks: propBlocks, onBlocksChange, errorBlockId }: BlockCanvasProps = {}) {
   const [localBlocks, setLocalBlocks] = useState<BlockData[]>(DEFAULT_BLOCKS);
 
   const blocks = propBlocks ?? localBlocks;
@@ -157,6 +221,13 @@ export default function BlockCanvas({ blocks: propBlocks, onBlocksChange }: Bloc
   );
   const [selectedId, setSelectedId] = useState<string | undefined>();
   const [zoom, setZoom] = useState(100);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; pos: "before" | "after" } | null>(null);
+
+  // Refs written directly (NOT derived from state) so drag callbacks always
+  // read the current value even if React hasn't re-rendered since the last dragover.
+  const draggingIdRef = useRef<string | null>(null);
+  const dropTargetRef = useRef<{ id: string; pos: "before" | "after" } | null>(null);
 
   const selectedBlock = selectedId ? findBlockById(blocks, selectedId) : null;
 
@@ -186,19 +257,84 @@ export default function BlockCanvas({ blocks: propBlocks, onBlocksChange }: Bloc
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     const blockType = e.dataTransfer.getData("blockType") as BlockType;
-    if (!blockType) return;
+    if (blockType) {
+      const newBlock: BlockData = {
+        id: genId(),
+        type: blockType,
+        indent: 0,
+        fields: { ...DEFAULT_FIELDS[blockType] },
+      };
+      const target = dropTargetRef.current;
+      if (target) {
+        setBlocks((prev) => {
+          const [result, inserted] = insertBlock(prev, target.id, newBlock, target.pos);
+          return inserted ? result : [...prev, newBlock];
+        });
+      } else {
+        setBlocks((prev) => [...prev, newBlock]);
+      }
+    } else {
+      // Block reorder dropped on canvas background (between blocks)
+      const fromId = draggingIdRef.current;
+      const target = dropTargetRef.current;
+      if (fromId && target && fromId !== target.id) {
+        setBlocks((prev) => moveBlock(prev, fromId, target.id, target.pos));
+      }
+    }
+    draggingIdRef.current = null;
+    dropTargetRef.current = null;
+    setDraggingId(null);
+    setDropTarget(null);
+  }, [setBlocks]);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+  }, []);
+
+  const handleBlockDragStart = useCallback((id: string) => {
+    draggingIdRef.current = id;
+    setDraggingId(id);
+  }, []);
+
+  const handleBlockDragOver = useCallback((id: string, pos: "before" | "after") => {
+    dropTargetRef.current = { id, pos };
+    setDropTarget({ id, pos });
+  }, []);
+
+  const handleBlockDrop = useCallback(() => {
+    const fromId = draggingIdRef.current;
+    const target = dropTargetRef.current;
+    if (fromId && target && fromId !== target.id) {
+      setBlocks((prev) => moveBlock(prev, fromId, target.id, target.pos));
+    }
+    draggingIdRef.current = null;
+    dropTargetRef.current = null;
+    setDraggingId(null);
+    setDropTarget(null);
+  }, [setBlocks]);
+
+  const handleBlockDragEnd = useCallback(() => {
+    draggingIdRef.current = null;
+    dropTargetRef.current = null;
+    setDraggingId(null);
+    setDropTarget(null);
+  }, []);
+
+  const handlePaletteInsert = useCallback((targetId: string, pos: "before" | "after", blockType: BlockType) => {
     const newBlock: BlockData = {
       id: genId(),
       type: blockType,
       indent: 0,
       fields: { ...DEFAULT_FIELDS[blockType] },
     };
-    setBlocks((prev) => [...prev, newBlock]);
+    setBlocks((prev) => {
+      const [result, inserted] = insertBlock(prev, targetId, newBlock, pos);
+      return inserted ? result : [...prev, newBlock];
+    });
+    // Clear indicator immediately — palette drags never trigger handleBlockDragEnd
+    dropTargetRef.current = null;
+    setDropTarget(null);
   }, [setBlocks]);
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-  }, []);
 
   const zoomIn = () => setZoom((z) => Math.min(z + 10, 200));
   const zoomOut = () => setZoom((z) => Math.max(z - 10, 50));
@@ -214,6 +350,13 @@ export default function BlockCanvas({ blocks: propBlocks, onBlocksChange }: Bloc
         className="flex-1 relative overflow-hidden"
         onDrop={handleDrop}
         onDragOver={handleDragOver}
+        onDragLeave={(e) => {
+          // Only clear when leaving the canvas entirely (not moving between children)
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            dropTargetRef.current = null;
+            setDropTarget(null);
+          }
+        }}
         onClick={(e) => {
           if (e.target === e.currentTarget) setSelectedId(undefined);
         }}
@@ -245,7 +388,7 @@ export default function BlockCanvas({ blocks: propBlocks, onBlocksChange }: Bloc
           </button>
           <button
             onClick={resetZoom}
-            className="px-2 py-0.5 rounded text-xs font-mono transition-colors min-w-[44px] text-center"
+            className="px-2 py-0.5 rounded text-xs font-mono transition-colors min-w-11 text-center"
             style={{ color: "var(--text-muted)" }}
             title="Reset zoom"
           >
@@ -307,6 +450,14 @@ export default function BlockCanvas({ blocks: propBlocks, onBlocksChange }: Bloc
                     onDelete={handleDelete}
                     onToggleCollapse={handleToggleCollapse}
                     onAddChild={handleAddChild}
+                    draggingId={draggingId}
+                    dropTarget={dropTarget}
+                    onBlockDragStart={handleBlockDragStart}
+                    onBlockDragOver={handleBlockDragOver}
+                    onBlockDrop={handleBlockDrop}
+                    onBlockDragEnd={handleBlockDragEnd}
+                    onPaletteInsert={handlePaletteInsert}
+                    errorBlockId={errorBlockId}
                   />
                 ))}
               </div>

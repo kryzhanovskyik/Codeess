@@ -12,10 +12,13 @@ import {
   Settings,
   ArrowLeft,
   Loader2,
+  Search,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { getProject } from "@/app/lib/api";
+import { getProject, patchModule, deleteModule } from "@/app/lib/api";
+import { countASTBlocks } from "@/app/lib/blockStats";
+import { fuzzyFilter } from "@/app/lib/fuzzy";
 import type { ProjectReadSchema } from "@/app/lib/types";
 
 export default function ProjectDetailPage() {
@@ -23,6 +26,10 @@ export default function ProjectDetailPage() {
   const [project, setProject] = useState<ProjectReadSchema | null>(null);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
+  const [search, setSearch] = useState("");
+  const [renamingMod, setRenamingMod] = useState<{ id: string; name: string } | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [deletingModId, setDeletingModId] = useState<string | null>(null);
 
   const load = () => {
     if (!id) return;
@@ -35,7 +42,22 @@ export default function ProjectDetailPage() {
 
   useEffect(() => { load(); }, [id]);
 
+  async function handleRenameModule() {
+    if (!renamingMod || !renameValue.trim()) return;
+    await patchModule(renamingMod.id, { name: renameValue.trim() });
+    setRenamingMod(null);
+    load();
+  }
+
+  async function handleDeleteModule() {
+    if (!deletingModId) return;
+    await deleteModule(deletingModId);
+    setDeletingModId(null);
+    load();
+  }
+
   const modules = project?.modules ?? [];
+  const filteredModules = fuzzyFilter(modules, search, (m) => m.name);
 
   return (
     <AppLayout>
@@ -106,6 +128,33 @@ export default function ProjectDetailPage() {
           )}
         </div>
 
+        {/* Module search bar */}
+        {!loading && modules.length > 0 && (
+          <div
+            className="px-8 py-3 border-b"
+            style={{ borderColor: "var(--border-subtle)", background: "var(--surface)" }}
+          >
+            <div
+              className="flex items-center gap-2 max-w-sm px-3 py-2 rounded-lg text-sm"
+              style={{
+                background: "var(--surface-elevated)",
+                border: "1px solid var(--border)",
+                color: "var(--text-muted)",
+              }}
+            >
+              <Search className="w-4 h-4 shrink-0" />
+              <input
+                type="text"
+                placeholder="Search modules…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="bg-transparent outline-none flex-1 placeholder:text-current text-sm"
+                style={{ color: "var(--text)" }}
+              />
+            </div>
+          </div>
+        )}
+
         {/* Modules grid */}
         {!loading && (
           <div className="p-8">
@@ -136,15 +185,24 @@ export default function ProjectDetailPage() {
                   New Module
                 </button>
               </div>
+            ) : filteredModules.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-24">
+                <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                  No modules match &ldquo;{search}&rdquo;
+                </p>
+              </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {modules.map((mod) => (
+                {filteredModules.map(({ item: mod, indices }) => (
                   <ModuleCard
                     key={mod.id}
                     projectId={id}
                     moduleId={mod.id}
                     name={mod.name}
-                    blockCount={0}
+                    blockStats={countASTBlocks(mod.ast_json)}
+                    highlightIndices={indices}
+                    onRenameClick={() => { setRenameValue(mod.name); setRenamingMod({ id: mod.id, name: mod.name }); }}
+                    onDeleteClick={() => setDeletingModId(mod.id)}
                   />
                 ))}
               </div>
@@ -159,6 +217,84 @@ export default function ProjectDetailPage() {
           onClose={() => setShowCreate(false)}
           onCreated={() => { setShowCreate(false); load(); }}
         />
+      )}
+
+      {/* Rename Module Modal */}
+      {renamingMod && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          style={{ background: "rgba(0,0,0,0.6)" }}
+          onClick={() => setRenamingMod(null)}
+        >
+          <div
+            className="w-96 rounded-xl p-6"
+            style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-base font-semibold mb-4" style={{ color: "var(--text)" }}>Rename Module</h2>
+            <input
+              type="text"
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg text-sm outline-none mb-4"
+              style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)" }}
+              onKeyDown={(e) => { if (e.key === "Enter") handleRenameModule(); if (e.key === "Escape") setRenamingMod(null); }}
+              autoFocus
+            />
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => setRenamingMod(null)}
+                className="px-4 py-2 rounded-lg text-sm"
+                style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-muted)" }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleRenameModule}
+                className="px-4 py-2 rounded-lg text-sm font-medium text-white"
+                style={{ background: "var(--primary)" }}
+              >
+                Rename
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Module Confirm */}
+      {deletingModId && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          style={{ background: "rgba(0,0,0,0.6)" }}
+          onClick={() => setDeletingModId(null)}
+        >
+          <div
+            className="w-96 rounded-xl p-6"
+            style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-base font-semibold mb-2" style={{ color: "var(--text)" }}>Delete Module</h2>
+            <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>
+              This will permanently delete the module and all its blocks. This action cannot be undone.
+            </p>
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => setDeletingModId(null)}
+                className="px-4 py-2 rounded-lg text-sm"
+                style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-muted)" }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteModule}
+                className="px-4 py-2 rounded-lg text-sm font-medium text-white"
+                style={{ background: "var(--error)" }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </AppLayout>
   );

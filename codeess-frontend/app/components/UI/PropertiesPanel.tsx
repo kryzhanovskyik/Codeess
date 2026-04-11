@@ -20,6 +20,7 @@ const FIELD_LABELS: Record<string, Record<string, string>> = {
   init: { params: "Parameters" },
   print: { value: "Output value" },
   print_f: { value: "F-string content (use {variable})" },
+  print_var: { value: "Variable or expression" },
   comment: { text: "Comment text" },
   instantiate: { varName: "Variable name", className: "Class name", args: "Arguments (comma-separated)" },
   call_method: { obj: "Object name", method: "Method name", args: "Arguments (comma-separated)" },

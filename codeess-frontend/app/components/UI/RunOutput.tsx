@@ -21,6 +21,17 @@ export default function RunOutput({ run, isRunning, onClose }: RunOutputProps) {
   const lines: string[] = run?.output_json?.output ?? [];
   const status = run?.status;
 
+  // errors may be JSON {"message": "...", "blockId": "..."} or plain string
+  const errorMessage = (() => {
+    if (!run?.errors) return null;
+    try {
+      const parsed = JSON.parse(run.errors);
+      return parsed.message ?? run.errors;
+    } catch {
+      return run.errors;
+    }
+  })();
+
   return (
     <div
       className="flex flex-col"
@@ -94,9 +105,9 @@ export default function RunOutput({ run, isRunning, onClose }: RunOutputProps) {
           </div>
         ))}
 
-        {run?.errors && (
+        {errorMessage && (
           <div className="mt-2 p-2 rounded" style={{ background: "rgba(244,63,94,0.08)", color: "#f43f5e" }}>
-            {run.errors}
+            {errorMessage}
           </div>
         )}
 

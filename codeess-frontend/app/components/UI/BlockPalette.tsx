@@ -87,6 +87,7 @@ const PALETTE_CATEGORIES = [
     icon: Terminal,
     blocks: [
       { type: "print", label: "Print", hint: "print(value)" },
+      { type: "print_var", label: "Print Variable", hint: "print(variable)" },
       { type: "print_f", label: "Print (f-string)", hint: 'print(f"...")' },
       { type: "comment", label: "Comment", hint: "# comment" },
     ],

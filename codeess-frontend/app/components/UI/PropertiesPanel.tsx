@@ -24,15 +24,21 @@ const FIELD_LABELS: Record<string, Record<string, string>> = {
   comment: { text: "Comment text" },
   instantiate: { varName: "Variable name", className: "Class name", args: "Arguments (comma-separated)" },
   call_method: { obj: "Object name", method: "Method name", args: "Arguments (comma-separated)" },
+  import_module: {
+    module: "Module name",
+    names: "Names to import (e.g. add, PI as pi — empty = whole module)",
+    alias: "Alias for whole-module import (e.g. mu → import module as mu)",
+  },
 };
 
 interface PropertiesPanelProps {
   block: BlockData | null;
+  depth: number;
   onClose: () => void;
   onUpdateField: (blockId: string, field: string, value: string) => void;
 }
 
-export default function PropertiesPanel({ block, onClose, onUpdateField }: PropertiesPanelProps) {
+export default function PropertiesPanel({ block, depth, onClose, onUpdateField }: PropertiesPanelProps) {
   if (!block) {
     return (
       <aside
@@ -141,7 +147,7 @@ export default function PropertiesPanel({ block, onClose, onUpdateField }: Prope
           id: {block.id}
         </p>
         <p className="text-xs font-mono mt-0.5" style={{ color: "var(--text-dim)" }}>
-          indent: {block.indent}
+          indent: {depth}
         </p>
       </div>
     </aside>

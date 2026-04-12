@@ -12,6 +12,7 @@ interface CreateModuleModalProps {
 
 export default function CreateModuleModal({ projectId, onClose, onCreated }: CreateModuleModalProps) {
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,7 +21,7 @@ export default function CreateModuleModal({ projectId, onClose, onCreated }: Cre
     setError(null);
     setLoading(true);
     try {
-      await createModule(projectId, { name });
+      await createModule(projectId, { name, description: description.trim() || undefined });
       onCreated();
     } catch {
       setError("Failed to create module. Please try again.");
@@ -68,6 +69,7 @@ export default function CreateModuleModal({ projectId, onClose, onCreated }: Cre
               required
               autoFocus
               value={name}
+              maxLength={100}
               onChange={(e) => setName(e.target.value)}
               placeholder="main"
               className="w-full px-3 py-2.5 rounded-lg text-sm outline-none font-mono"
@@ -75,6 +77,24 @@ export default function CreateModuleModal({ projectId, onClose, onCreated }: Cre
             />
             <p className="text-xs mt-1.5" style={{ color: "var(--text-dim)" }}>
               Module names are used as Python identifiers. Use lowercase with underscores.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-muted)" }}>
+              Description <span style={{ color: "var(--text-dim)" }}>(optional)</span>
+            </label>
+            <textarea
+              value={description}
+              maxLength={500}
+              rows={3}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="What does this module do?"
+              className="w-full px-3 py-2.5 rounded-lg text-sm outline-none resize-none"
+              style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)", color: "var(--text)" }}
+            />
+            <p className="text-xs mt-1 text-right" style={{ color: "var(--text-dim)" }}>
+              {description.length}/500
             </p>
           </div>
 

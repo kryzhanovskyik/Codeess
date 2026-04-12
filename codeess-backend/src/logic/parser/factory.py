@@ -14,7 +14,7 @@ from src.logic.ast.statements import (
     Break, Continue,
     Return, Raise,
     ExprStatement, ClassDef, FunctionDef,
-    Import,
+    Import, ImportModule,
 )
 from src.logic.ast.base import Expression, Statement
 
@@ -202,6 +202,13 @@ def _build_statement_inner(data) -> Statement:
     
     if node_type == "import":
         return Import(data["module"], data.get("as"))
+
+    if node_type == "import_module":
+        names = data.get("names", [])
+        if isinstance(names, str):
+            # Defensive: handle comma-separated string if serialised that way
+            names = [n.strip() for n in names.split(",") if n.strip()]
+        return ImportModule(data["module"], names, as_name=data.get("as"))
 
     raise ValueError(f"Unknown statement type: {node_type}")
 

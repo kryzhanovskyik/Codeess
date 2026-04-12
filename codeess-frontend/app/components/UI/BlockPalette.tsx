@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight,
   GripVertical,
+  PackageOpen,
 } from "lucide-react";
 
 const PALETTE_CATEGORIES = [
@@ -90,6 +91,16 @@ const PALETTE_CATEGORIES = [
       { type: "print_var", label: "Print Variable", hint: "print(variable)" },
       { type: "print_f", label: "Print (f-string)", hint: 'print(f"...")' },
       { type: "comment", label: "Comment", hint: "# comment" },
+    ],
+  },
+  {
+    label: "Modules",
+    color: "#6366f1",
+    bg: "rgba(99,102,241,0.10)",
+    border: "rgba(99,102,241,0.20)",
+    icon: PackageOpen,
+    blocks: [
+      { type: "import_module", label: "Import Module", hint: "from module import ..." },
     ],
   },
 ];

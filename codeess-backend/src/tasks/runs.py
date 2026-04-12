@@ -3,6 +3,7 @@ import json
 from uuid import UUID
 from datetime import datetime, timezone
 
+from sqlalchemy import select
 from redis.asyncio import Redis
 
 from src.config import settings
@@ -31,11 +32,32 @@ async def _get_ast_json(session, module_id: UUID) -> dict | None:
         return module.ast_json
 
 
+async def _get_project_modules(
+    session, project_id: UUID, current_module_id: UUID
+) -> dict[str, dict]:
+    """Return {module_name: ast_json} for every other module in the same project."""
+    result = await session.execute(
+        select(ModuleModel).where(
+            ModuleModel.project_id == project_id,
+            ModuleModel.id != current_module_id,
+        )
+    )
+    modules = result.scalars().all()
+    return {
+        mod.name: mod.ast_json
+        for mod in modules
+        if mod.ast_json is not None
+    }
+
+
 async def _execute_run(run_id: UUID):
     async with async_session_maker_null_pool() as session:
         run = await session.get(RunModel, run_id)
         if not run:
             return
+
+        # Load module record (needed for project_id)
+        module = await session.get(ModuleModel, run.module_id)
 
         # Load ast_json (from cache or DB)
         ast_json = await _get_ast_json(session, run.module_id)
@@ -46,13 +68,20 @@ async def _execute_run(run_id: UUID):
             await session.commit()
             return
 
+        # Load sibling modules so inter-module imports work
+        project_modules: dict = {}
+        if module is not None:
+            project_modules = await _get_project_modules(
+                session, module.project_id, run.module_id
+            )
+
         # Mark as running
         run.status = "running"
         await session.commit()
 
         try:
             inputs = run.input_json.get("inputs", []) if run.input_json else []
-            runtime = run_from_json(ast_json, inputs=inputs)
+            runtime = run_from_json(ast_json, inputs=inputs, project_modules=project_modules)
             run.status = "done"
             run.output_json = {
                 "output": runtime.output,

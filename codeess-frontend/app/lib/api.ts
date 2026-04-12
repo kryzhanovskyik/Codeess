@@ -119,7 +119,7 @@ export async function getModule(
 
 export async function createModule(
   projectId: string,
-  data: { name: string; ast_json?: ASTProgram }
+  data: { name: string; description?: string; ast_json?: ASTProgram }
 ): Promise<{ status: string; module: ModuleReadSchema }> {
   return request(`/projects/${projectId}/modules`, {
     method: "POST",
@@ -129,7 +129,7 @@ export async function createModule(
 
 export async function patchModule(
   moduleId: string,
-  data: { name?: string; ast_json?: ASTProgram }
+  data: { name?: string; description?: string; ast_json?: ASTProgram }
 ): Promise<{ status: string; module: ModuleReadSchema }> {
   return request(`/modules/${moduleId}`, {
     method: "PATCH",

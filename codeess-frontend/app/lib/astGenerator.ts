@@ -718,6 +718,17 @@ function blockToStatements(block: BlockData): ASTStatement[] {
       ];
     }
 
+    // ── Module imports ────────────────────────────────────────────────────────
+    case "import_module": {
+      const moduleName = f.module?.trim() ?? "";
+      const rawNames = f.names?.trim() ?? "";
+      const names = rawNames
+        ? rawNames.split(",").map((n) => n.trim()).filter(Boolean)
+        : [];
+      const alias = f.alias?.trim() || undefined;
+      return [{ type: "import_module", module: moduleName, names, ...(alias ? { as: alias } : {}), _meta: meta(block) }];
+    }
+
     // ── Fallback ──────────────────────────────────────────────────────────────
     default:
       return [];

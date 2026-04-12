@@ -81,6 +81,7 @@ const DEFAULT_FIELDS: Record<BlockType, Record<string, string>> = {
   comment: { text: "Your comment here" },
   instantiate: { varName: "obj", className: "MyClass", args: "" },
   call_method: { obj: "obj", method: "my_method", args: "" },
+  import_module: { module: "", names: "", alias: "" },
 };
 
 // ─── Tree mutation utilities ──────────────────────────────────────────────────
@@ -127,6 +128,17 @@ function findBlockById(blocks: BlockData[], id: string): BlockData | null {
     }
   }
   return null;
+}
+
+function findBlockDepth(blocks: BlockData[], id: string, depth = 0): number {
+  for (const b of blocks) {
+    if (b.id === id) return depth;
+    if (b.children) {
+      const d = findBlockDepth(b.children, id, depth + 1);
+      if (d !== -1) return d;
+    }
+  }
+  return -1;
 }
 
 function extractBlock(blocks: BlockData[], id: string): [BlockData[], BlockData | null] {
@@ -230,6 +242,7 @@ export default function BlockCanvas({ blocks: propBlocks, onBlocksChange, errorB
   const dropTargetRef = useRef<{ id: string; pos: "before" | "after" } | null>(null);
 
   const selectedBlock = selectedId ? findBlockById(blocks, selectedId) : null;
+  const selectedDepth = selectedId ? findBlockDepth(blocks, selectedId) : 0;
 
   const handleDelete = useCallback((id: string) => {
     setBlocks((prev) => deleteBlockById(prev, id));
@@ -469,6 +482,7 @@ export default function BlockCanvas({ blocks: propBlocks, onBlocksChange, errorB
       {/* Properties panel */}
       <PropertiesPanel
         block={selectedBlock}
+        depth={selectedDepth}
         onClose={() => setSelectedId(undefined)}
         onUpdateField={handleUpdateField}
       />

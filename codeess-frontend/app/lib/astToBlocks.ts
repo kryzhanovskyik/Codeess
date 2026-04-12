@@ -319,6 +319,18 @@ function statementToBlocks(stmt: ASTStatement): BlockData[] {
       return [];
     }
 
+    case "import_module":
+      return [{
+        id: genId(), type: "import_module", indent: 0,
+        fields: {
+          module: (stmt as { module: string }).module ?? "",
+          names: Array.isArray((stmt as { names: string[] }).names)
+            ? (stmt as { names: string[] }).names.join(", ")
+            : "",
+          alias: (stmt as { as?: string }).as ?? "",
+        },
+      }];
+
     default:
       return [];
   }

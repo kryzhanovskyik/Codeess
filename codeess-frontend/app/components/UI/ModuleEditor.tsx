@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { Save, Play, ChevronLeft, Loader2, CheckCircle, AlertCircle, X } from "lucide-react";
+import { Save, Play, Loader2, CheckCircle, AlertCircle, X, Undo2, Redo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BlockCanvas from "./BlockCanvas";
@@ -9,6 +9,7 @@ import RunOutput from "./RunOutput";
 import { blocksToAST } from "@/app/lib/astGenerator";
 import { astToBlocks } from "@/app/lib/astToBlocks";
 import { patchModule, createRun, pollRun } from "@/app/lib/api";
+import { useUndoRedo } from "@/app/lib/useUndoRedo";
 import type { BlockData } from "./BlockNode";
 import type { ASTProgram, RunReadSchema } from "@/app/lib/types";
 
@@ -46,9 +47,15 @@ export default function ModuleEditor({
   initialAstJson,
 }: ModuleEditorProps) {
   const router = useRouter();
-  const [blocks, setBlocks] = useState<BlockData[]>(() =>
-    initialAstJson ? astToBlocks(initialAstJson) : []
-  );
+  const initialBlocks: BlockData[] = initialAstJson ? astToBlocks(initialAstJson) : [];
+  const { current: blocks, push: pushHistory, undo, redo, canUndo, canRedo } = useUndoRedo<BlockData[]>(initialBlocks);
+
+  // Wrap setBlocks: push to history so undo/redo snapshots are recorded
+  const setBlocks = useCallback((updater: BlockData[] | ((prev: BlockData[]) => BlockData[])) => {
+    const next = typeof updater === "function" ? updater(blocks) : updater;
+    pushHistory(next);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blocks, pushHistory]);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [isRunning, setIsRunning] = useState(false);
   const [run, setRun] = useState<RunReadSchema | null>(null);
@@ -141,17 +148,17 @@ export default function ModuleEditor({
     await executeRun(inputValues);
   }, [inputValues, executeRun]);
 
-  // Keyboard shortcut: Ctrl/Cmd+S to save
+  // Keyboard shortcuts: Ctrl+S, Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
-        e.preventDefault();
-        handleSave();
-      }
+      if (!(e.ctrlKey || e.metaKey)) return;
+      if (e.key === "s") { e.preventDefault(); handleSave(); return; }
+      if (e.key === "z" && !e.shiftKey) { e.preventDefault(); undo(); return; }
+      if ((e.key === "z" && e.shiftKey) || e.key === "y") { e.preventDefault(); redo(); }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleSave]);
+  }, [handleSave, undo, redo]);
 
   return (
     <div className="flex flex-col" style={{ height: "100%", overflow: "hidden" }}>
@@ -286,6 +293,38 @@ export default function ModuleEditor({
               Save failed
             </span>
           )}
+
+          <button
+            onClick={undo}
+            disabled={!canUndo}
+            title="Undo (Ctrl+Z)"
+            className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-sm font-medium transition-all"
+            style={{
+              background: "var(--surface-elevated)",
+              border: "1px solid var(--border)",
+              color: "var(--text-muted)",
+              opacity: canUndo ? 1 : 0.35,
+              cursor: canUndo ? "pointer" : "default",
+            }}
+          >
+            <Undo2 className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            onClick={redo}
+            disabled={!canRedo}
+            title="Redo (Ctrl+Shift+Z)"
+            className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-sm font-medium transition-all"
+            style={{
+              background: "var(--surface-elevated)",
+              border: "1px solid var(--border)",
+              color: "var(--text-muted)",
+              opacity: canRedo ? 1 : 0.35,
+              cursor: canRedo ? "pointer" : "default",
+            }}
+          >
+            <Redo2 className="w-3.5 h-3.5" />
+          </button>
 
           <button
             onClick={handleSave}

@@ -6,8 +6,12 @@ class Program:
     def __init__(self, body: list[Statement]):
         self.body = body
 
-    def run(self, inputs: list[str] | None = None) -> Runtime:
-        runtime = Runtime(inputs=inputs)
+    def run(
+        self,
+        inputs: list[str] | None = None,
+        project_modules: dict | None = None,
+    ) -> Runtime:
+        runtime = Runtime(inputs=inputs, project_modules=project_modules)
         for stmt in self.body:
             try:
                 stmt.execute(runtime)

@@ -199,6 +199,7 @@ export default function ProjectDetailPage() {
                     projectId={id}
                     moduleId={mod.id}
                     name={mod.name}
+                    description={mod.description ?? undefined}
                     blockStats={countASTBlocks(mod.ast_json)}
                     highlightIndices={indices}
                     onRenameClick={() => { setRenameValue(mod.name); setRenamingMod({ id: mod.id, name: mod.name }); }}

@@ -13,6 +13,7 @@ const CATEGORIES: { label: string; color: string; types: string[] }[] = [
   { label: "Functions", color: "#a855f7", types: ["function", "return", "expr"] },
   { label: "Classes",   color: "#f43f5e", types: ["class"] },
   { label: "Output",    color: "#06b6d4", types: ["print"] },
+  { label: "Imports",   color: "#6366f1", types: ["import_module"] },
 ];
 
 function countStatements(stmts: ASTStatement[], counts: Record<string, number>) {

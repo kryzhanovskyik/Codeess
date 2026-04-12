@@ -21,6 +21,7 @@ export interface ModuleReadSchema {
   id: string;
   project_id: string;
   name: string;
+  description?: string | null;
   ast_json?: ASTProgram | null;
   created_at: string;
   updated_at: string;
@@ -97,7 +98,8 @@ export type ASTStatement =
   | ASTFunctionDef
   | ASTClassDef
   | ASTExprStatement
-  | ASTImport;
+  | ASTImport
+  | ASTImportModule;
 
 export interface ASTAssign {
   type: "assign";
@@ -195,6 +197,14 @@ export interface ASTExprStatement {
 export interface ASTImport {
   type: "import";
   module: string;
+  as?: string;
+  _meta?: ASTMeta;
+}
+
+export interface ASTImportModule {
+  type: "import_module";
+  module: string;
+  names: string[];
   as?: string;
   _meta?: ASTMeta;
 }

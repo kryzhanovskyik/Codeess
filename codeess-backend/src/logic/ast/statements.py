@@ -346,6 +346,41 @@ class Import(Statement):
         self.as_name = as_name or module_name
 
     def execute(self, runtime):
-        # Placeholder: actual loading logic will be in runtime or a loader
         module = runtime.import_module(self.module_name)
         runtime.set(self.as_name, module)
+
+
+class ImportModule(Statement):
+    """Import names from another module in the same Codeess project.
+
+    Supports:
+        from <module> import foo, bar as b   (names is non-empty, each may be "name as alias")
+        import <module> as alias             (names is empty, as_name is set)
+        import <module>                      (names empty, no alias)
+    """
+
+    def __init__(self, module: str, names: list[str], as_name: str | None = None):
+        self.module = module
+        self.names = names  # empty list = import whole module
+        self.as_name = as_name  # whole-module alias
+
+    def execute(self, runtime):
+        exports = runtime.import_project_module(self.module)
+        if self.names:
+            for entry in self.names:
+                if " as " in entry:
+                    name, alias = entry.split(" as ", 1)
+                    name = name.strip()
+                    alias = alias.strip()
+                else:
+                    name = entry.strip()
+                    alias = name
+                if name not in exports:
+                    raise NameError(
+                        f"Cannot import name '{name}' from module '{self.module}'"
+                    )
+                runtime.set(alias, exports[name])
+        else:
+            # whole-module import
+            target_name = self.as_name or self.module
+            runtime.set(target_name, exports)

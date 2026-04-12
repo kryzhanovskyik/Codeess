@@ -11,7 +11,12 @@ ALLOWED_MODULES = {
 
 
 class Runtime:
-    def __init__(self, inputs: list[str] | None = None):
+    def __init__(
+        self,
+        inputs: list[str] | None = None,
+        project_modules: dict[str, dict] | None = None,
+        _loading: set[str] | None = None,
+    ):
         self.scopes: list[dict[str, object]] = [{}]
         self.output: list[str] = []
         self._inputs: list[str] = list(inputs) if inputs else []
@@ -33,6 +38,11 @@ class Runtime:
             "type": type,
         }
         self._module_cache = {}
+        # Project-module support (inter-module imports within Codeess)
+        self._project_modules: dict[str, dict] = project_modules or {}
+        self._project_module_cache: dict[str, dict] = {}
+        # Shared loading-set to detect circular imports across sub-runtimes
+        self._loading_modules: set[str] = _loading if _loading is not None else set()
 
     def _builtin_print(self, *args):
         s = " ".join(str(a) for a in args)
@@ -47,6 +57,55 @@ class Runtime:
             self.output.append(str(value))
             return value
         return ""
+
+    def import_project_module(self, module_name: str) -> dict:
+        """Execute a sibling project module and return its exported names.
+
+        Handles circular-import detection and caches results so each module
+        runs at most once per top-level execution.
+        """
+        if module_name in self._project_module_cache:
+            return self._project_module_cache[module_name]
+
+        if module_name in self._loading_modules:
+            raise ImportError(
+                f"Circular import detected: module '{module_name}' is already being loaded"
+            )
+
+        if module_name not in self._project_modules:
+            known = ", ".join(self._project_modules.keys()) or "<none>"
+            raise ImportError(
+                f"Module '{module_name}' not found in this project. "
+                f"Available modules: {known}"
+            )
+
+        ast_json = self._project_modules[module_name]
+        if not ast_json or not ast_json.get("body"):
+            # Module exists but has no code — return empty dict
+            self._project_module_cache[module_name] = {}
+            return {}
+
+        # Import here to avoid circular module-level imports
+        from src.logic.parser.factory import build_statement
+
+        self._loading_modules.add(module_name)
+        try:
+            sub_runtime = Runtime(
+                inputs=[],
+                project_modules=self._project_modules,
+                _loading=self._loading_modules,
+            )
+            body = [build_statement(stmt) for stmt in ast_json["body"]]
+            for stmt in body:
+                stmt.execute(sub_runtime)
+            # Export the global scope (everything in scope[0])
+            exports = dict(sub_runtime.scopes[0])
+        finally:
+            self._loading_modules.discard(module_name)
+
+        self._project_module_cache[module_name] = exports
+        return exports
+
 
     def import_module(self, module_name: str):
         """Load and execute a module by name, cache and return its exports."""

@@ -35,7 +35,8 @@ export type BlockType =
   | "print_var"
   | "comment"
   | "instantiate"
-  | "call_method";
+  | "call_method"
+  | "import_module";
 
 export interface BlockData {
   id: string;
@@ -314,6 +315,33 @@ const BLOCK_META: Record<string, {
         <span>(</span>
         <span style={{ color: "#f59e0b" }}>{f.args || ""}</span>
         <span>)</span>
+      </span>
+    ),
+  },
+  import_module: {
+    color: "#6366f1", bg: "rgba(99,102,241,0.06)", border: "rgba(99,102,241,0.2)",
+    icon: Code2, label: "Import Module",
+    renderContent: (f) => (
+      <span>
+        {f.names?.trim() ? (
+          <>
+            <span style={{ color: "#3b82f6" }}>from </span>
+            <span style={{ color: "#6366f1" }}>{f.module || "module"}</span>
+            <span style={{ color: "#3b82f6" }}> import </span>
+            <span style={{ color: "#f59e0b" }}>{f.names}</span>
+          </>
+        ) : (
+          <>
+            <span style={{ color: "#3b82f6" }}>import </span>
+            <span style={{ color: "#6366f1" }}>{f.module || "module"}</span>
+            {f.alias?.trim() && (
+              <>
+                <span style={{ color: "#3b82f6" }}> as </span>
+                <span style={{ color: "#f59e0b" }}>{f.alias}</span>
+              </>
+            )}
+          </>
+        )}
       </span>
     ),
   },

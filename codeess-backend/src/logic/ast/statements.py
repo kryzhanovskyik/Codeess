@@ -1,5 +1,12 @@
 from src.logic.ast.base import Statement, Expression
 from src.logic.ast.exceptions import BreakSignal, ContinueSignal, ReturnSignal
+import re as _re
+
+_SAFE_URL_RE = _re.compile(r'^https?://', _re.I)
+_PRIVATE_URL_RE = _re.compile(
+    r'^https?://(localhost|127\.|0\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)',
+    _re.I,
+)
 
 
 class Assign(Statement):
@@ -377,10 +384,92 @@ class ImportModule(Statement):
                     alias = name
                 if name not in exports:
                     raise NameError(
-                        f"Cannot import name '{name}' from module '{self.module}'"
+                f"Cannot import name '{name}' from module '{self.module}'"
                     )
                 runtime.set(alias, exports[name])
         else:
             # whole-module import
             target_name = self.as_name or self.module
             runtime.set(target_name, exports)
+
+# ─── Data Blocks ─────────────────────────────────────────────────────────────
+
+class JsonParse(Statement):
+    """Parses a JSON string into a Python object.  result = json.loads(source)"""
+    def __init__(self, source, result_var: str):
+        self.source = source
+        self.result_var = result_var
+
+    def execute(self, runtime):
+        import json as _json
+        raw = self.source.eval(runtime)
+        runtime.set(self.result_var, _json.loads(str(raw)))
+
+
+class JsonStringify(Statement):
+    """Serialises a Python value to a JSON string.  result = json.dumps(value)"""
+    def __init__(self, value, result_var: str):
+        self.value = value
+        self.result_var = result_var
+
+    def execute(self, runtime):
+        import json as _json
+        runtime.set(self.result_var, _json.dumps(self.value.eval(runtime)))
+
+
+class CsvParse(Statement):
+    """Parses a CSV string into a list of dicts.  result = list(csv.DictReader(...))"""
+    def __init__(self, source, result_var: str):
+        self.source = source
+        self.result_var = result_var
+
+    def execute(self, runtime):
+        import csv as _csv
+        import io as _io
+        raw = str(self.source.eval(runtime))
+        rows = list(_csv.DictReader(_io.StringIO(raw)))
+        runtime.set(self.result_var, rows)
+
+
+class HttpGet(Statement):
+    """Fires an HTTP GET and stores the parsed JSON response.  result = requests.get(url).json()"""
+    def __init__(self, url_expr, result_var: str):
+        self.url_expr = url_expr
+        self.result_var = result_var
+
+    def execute(self, runtime):
+        import requests as _requests
+        url = str(self.url_expr.eval(runtime))
+        if not _SAFE_URL_RE.match(url):
+            raise ValueError("URL must start with http:// or https://")
+        if _PRIVATE_URL_RE.match(url):
+            raise ValueError("Requests to private/internal addresses are not allowed")
+        resp = _requests.get(url, timeout=10)
+        resp.raise_for_status()
+        try:
+            runtime.set(self.result_var, resp.json())
+        except Exception:
+            runtime.set(self.result_var, resp.text)
+
+
+class HttpPost(Statement):
+    """Fires an HTTP POST with a JSON body.  result = requests.post(url, json=body).json()"""
+    def __init__(self, url_expr, body_expr, result_var: str):
+        self.url_expr = url_expr
+        self.body_expr = body_expr
+        self.result_var = result_var
+
+    def execute(self, runtime):
+        import requests as _requests
+        url = str(self.url_expr.eval(runtime))
+        if not _SAFE_URL_RE.match(url):
+            raise ValueError("URL must start with http:// or https://")
+        if _PRIVATE_URL_RE.match(url):
+            raise ValueError("Requests to private/internal addresses are not allowed")
+        body = self.body_expr.eval(runtime)
+        resp = _requests.post(url, json=body, timeout=10)
+        resp.raise_for_status()
+        try:
+            runtime.set(self.result_var, resp.json())
+        except Exception:
+            runtime.set(self.result_var, resp.text)

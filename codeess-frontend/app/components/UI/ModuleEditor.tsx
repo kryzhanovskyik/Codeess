@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { Save, Play, Loader2, CheckCircle, AlertCircle, X, Undo2, Redo2 } from "lucide-react";
+import { Save, Play, Loader2, CheckCircle, AlertCircle, X, Undo2, Redo2, Code2, Calendar } from "lucide-react";
+import ScheduleModal from "./ScheduleModal";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BlockCanvas from "./BlockCanvas";
@@ -10,6 +11,7 @@ import { blocksToAST } from "@/app/lib/astGenerator";
 import { astToBlocks } from "@/app/lib/astToBlocks";
 import { patchModule, createRun, pollRun } from "@/app/lib/api";
 import { useUndoRedo } from "@/app/lib/useUndoRedo";
+import { blocksToPython } from "@/app/lib/pythonCodeGen";
 import type { BlockData } from "./BlockNode";
 import type { ASTProgram, RunReadSchema } from "@/app/lib/types";
 
@@ -60,6 +62,8 @@ export default function ModuleEditor({
   const [isRunning, setIsRunning] = useState(false);
   const [run, setRun] = useState<RunReadSchema | null>(null);
   const [showOutput, setShowOutput] = useState(false);
+  const [showPython, setShowPython] = useState(false);
+  const [showSchedule, setShowSchedule] = useState(false);
 
   // Error highlight
   const [errorBlockId, setErrorBlockId] = useState<string | null>(null);
@@ -161,6 +165,7 @@ export default function ModuleEditor({
   }, [handleSave, undo, redo]);
 
   return (
+    <>
     <div className="flex flex-col" style={{ height: "100%", overflow: "hidden" }}>
       {/* Input dialog */}
       {showInputDialog && (
@@ -327,6 +332,34 @@ export default function ModuleEditor({
           </button>
 
           <button
+            onClick={() => setShowSchedule(true)}
+            title="Scheduled runs"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
+            style={{
+              background: "var(--surface-elevated)",
+              border: "1px solid var(--border)",
+              color: "var(--text-muted)",
+            }}
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            Schedule
+          </button>
+
+          <button
+            onClick={() => setShowPython((v) => !v)}
+            title="Toggle Python preview"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
+            style={{
+              background: showPython ? "rgba(99,102,241,0.15)" : "var(--surface-elevated)",
+              border: showPython ? "1px solid rgba(99,102,241,0.4)" : "1px solid var(--border)",
+              color: showPython ? "var(--primary)" : "var(--text-muted)",
+            }}
+          >
+            <Code2 className="w-3.5 h-3.5" />
+            Python
+          </button>
+
+          <button
             onClick={handleSave}
             disabled={saveStatus === "saving"}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
@@ -366,20 +399,65 @@ export default function ModuleEditor({
         </div>
       </div>
 
-      {/* Canvas + output */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="flex-1 overflow-hidden">
-          <BlockCanvas blocks={blocks} onBlocksChange={setBlocks} errorBlockId={errorBlockId} />
-        </div>
-
-        {showOutput && (
-          <RunOutput
-            run={run}
-            isRunning={isRunning}
-            onClose={() => setShowOutput(false)}
-          />
+      {/* Canvas + output + python panel */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Python preview panel */}
+        {showPython && (
+          <div
+            className="flex flex-col shrink-0 border-r overflow-hidden"
+            style={{
+              width: 380,
+              background: "var(--surface)",
+              borderColor: "var(--border)",
+            }}
+          >
+            <div
+              className="flex items-center justify-between px-4 py-2.5 border-b shrink-0"
+              style={{ borderColor: "var(--border)", background: "var(--surface-elevated)" }}
+            >
+              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                Python Preview
+              </span>
+              <button
+                onClick={() => setShowPython(false)}
+                className="p-1 rounded transition-colors"
+                style={{ color: "var(--text-dim)" }}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <pre
+              className="flex-1 overflow-auto p-4 text-xs font-mono leading-relaxed"
+              style={{ color: "var(--text)", background: "var(--surface)" }}
+            >
+              {blocksToPython(blocks)}
+            </pre>
+          </div>
         )}
+
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <div className="flex-1 overflow-hidden">
+            <BlockCanvas blocks={blocks} onBlocksChange={setBlocks} errorBlockId={errorBlockId} />
+          </div>
+
+          {showOutput && (
+            <RunOutput
+              run={run}
+              isRunning={isRunning}
+              onClose={() => setShowOutput(false)}
+            />
+          )}
+        </div>
       </div>
     </div>
+
+    {showSchedule && (
+      <ScheduleModal
+        moduleId={moduleId}
+        moduleName={moduleName}
+        onClose={() => setShowSchedule(false)}
+      />
+    )}
+    </>
   );
 }

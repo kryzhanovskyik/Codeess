@@ -11,7 +11,10 @@ import {
   Zap,
   Users,
   Lock,
-  ChevronRight
+  ChevronRight,
+  Database,
+  Calendar,
+  LayoutTemplate,
 } from "lucide-react";
 
 const blockTypes = [
@@ -63,6 +66,22 @@ const blockTypes = [
     bg: "rgba(6,182,212,0.08)",
     border: "rgba(6,182,212,0.25)",
   },
+  {
+    icon: Database,
+    label: "Data Blocks",
+    description: "HTTP requests, JSON parsing and CSV reading — no code",
+    color: "#0ea5e9",
+    bg: "rgba(14,165,233,0.08)",
+    border: "rgba(14,165,233,0.25)",
+  },
+  {
+    icon: LayoutTemplate,
+    label: "Import Module",
+    description: "Import Python modules and use their functions in your pipeline",
+    color: "#6366f1",
+    bg: "rgba(99,102,241,0.08)",
+    border: "rgba(99,102,241,0.25)",
+  },
 ];
 
 const features = [
@@ -70,6 +89,18 @@ const features = [
     icon: Zap,
     title: "No code required",
     description: "Build complete Python programs by connecting visual blocks — no syntax errors, no frustration.",
+  },
+  {
+    icon: Database,
+    title: "Data Automation",
+    description: "Read CSVs, call REST APIs, parse JSON — automate real data pipelines without a single line of code.",
+    color: "#0ea5e9",
+  },
+  {
+    icon: Calendar,
+    title: "Scheduled Runs",
+    description: "Schedule any module to run hourly, daily, or weekly. Fully automated, no manual triggers needed.",
+    color: "#22c55e",
   },
   {
     icon: Blocks,
@@ -109,6 +140,13 @@ export default function LandingPage() {
         </div>
         <div className="flex items-center gap-3">
           <Link
+            href="/templates"
+            className="text-sm px-4 py-1.5 rounded-md transition-colors"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Templates
+          </Link>
+          <Link
             href="/projects"
             className="text-sm px-4 py-1.5 rounded-md transition-colors"
             style={{ color: "var(--text-muted)" }}
@@ -132,18 +170,18 @@ export default function LandingPage() {
           style={{ background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.25)", color: "var(--primary)" }}
         >
           <Zap className="w-3 h-3" />
-          Visual Python Programming
+          Automate your work. No code.
         </div>
 
         <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 max-w-4xl leading-none">
-          Code Python
+          Build Python automations
           <br />
-          <span className="gradient-text">without writing code</span>
+          <span className="gradient-text">by dragging blocks</span>
         </h1>
 
         <p className="text-lg md:text-xl max-w-2xl mb-10 leading-relaxed" style={{ color: "var(--text-muted)" }}>
-          Build complete Python applications by dragging and connecting visual blocks.
-          Perfect for learning, prototyping, and teaching.
+          Read CSVs, call APIs, send data — no syntax, no frustration.
+          Run pipelines on a schedule or instantly.
         </p>
 
         <div className="flex items-center gap-4 flex-wrap justify-center">
@@ -154,6 +192,14 @@ export default function LandingPage() {
           >
             Start Building
             <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link
+            href="/templates"
+            className="flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-colors"
+            style={{ color: "var(--text-muted)", border: "1px solid var(--border)", background: "transparent" }}
+          >
+            <LayoutTemplate className="w-4 h-4" />
+            Browse Templates
           </Link>
           <Link
             href="/projects"
@@ -186,9 +232,15 @@ export default function LandingPage() {
               className="text-xs px-3 py-1 rounded-md"
               style={{ background: "var(--surface)", color: "var(--text-muted)" }}
             >
-              my_project / main_module
+              data_pipeline / fetch_and_process
             </div>
             <div className="flex items-center gap-2">
+              <div
+                className="text-xs px-2 py-1 rounded-md"
+                style={{ background: "rgba(14,165,233,0.15)", color: "#0ea5e9", border: "1px solid rgba(14,165,233,0.3)" }}
+              >
+                ⏰ Daily 09:00
+              </div>
               <div
                 className="text-xs px-3 py-1 rounded-md font-medium"
                 style={{ background: "var(--primary)", color: "#fff" }}
@@ -199,94 +251,89 @@ export default function LandingPage() {
           </div>
 
           {/* Fake canvas with blocks */}
-          <div className="canvas-grid p-8" style={{ minHeight: "380px", position: "relative" }}>
-            {/* Block 1 — Variable */}
+          <div className="canvas-grid p-8" style={{ minHeight: "400px", position: "relative" }}>
+
+            {/* Block 1 — Import */}
             <div
               className="absolute flex items-stretch rounded-lg overflow-hidden block-shadow"
-              style={{ top: 40, left: 120, minWidth: 240 }}
+              style={{ top: 30, left: 80, minWidth: 240 }}
             >
-              <div className="w-1.5 rounded-l-lg" style={{ background: "#f59e0b" }} />
+              <div className="w-1.5 rounded-l-lg" style={{ background: "#6366f1" }} />
               <div style={{ background: "var(--surface-elevated)", flex: 1 }}>
                 <div className="flex items-center gap-2 px-3 py-2 text-xs border-b" style={{ borderColor: "var(--border-subtle)" }}>
-                  <Code2 className="w-3.5 h-3.5" style={{ color: "#f59e0b" }} />
-                  <span style={{ color: "#f59e0b" }} className="font-medium">Variable</span>
+                  <LayoutTemplate className="w-3.5 h-3.5" style={{ color: "#6366f1" }} />
+                  <span style={{ color: "#6366f1" }} className="font-medium">Import Module</span>
                 </div>
                 <div className="px-3 py-2.5 font-mono text-sm" style={{ color: "var(--text)" }}>
-                  <span style={{ color: "#f59e0b" }}>name</span>
-                  <span style={{ color: "var(--text-muted)" }}> = </span>
-                  <span style={{ color: "#22c55e" }}>&quot;Alice&quot;</span>
+                  <span style={{ color: "#3b82f6" }}>import </span>
+                  <span style={{ color: "#6366f1" }}>json</span>
                 </div>
               </div>
             </div>
 
-            {/* Block 2 — For loop */}
+            {/* Block 2 — HTTP GET */}
             <div
               className="absolute flex items-stretch rounded-lg overflow-hidden block-shadow"
-              style={{ top: 40, left: 420, minWidth: 260 }}
+              style={{ top: 30, left: 380, minWidth: 280 }}
+            >
+              <div className="w-1.5 rounded-l-lg" style={{ background: "#22c55e" }} />
+              <div style={{ background: "var(--surface-elevated)", flex: 1 }}>
+                <div className="flex items-center gap-2 px-3 py-2 text-xs border-b" style={{ borderColor: "var(--border-subtle)" }}>
+                  <Database className="w-3.5 h-3.5" style={{ color: "#22c55e" }} />
+                  <span style={{ color: "#22c55e" }} className="font-medium">HTTP GET</span>
+                </div>
+                <div className="px-3 py-2.5 font-mono text-sm" style={{ color: "var(--text)" }}>
+                  <span style={{ color: "#0ea5e9" }}>url</span>
+                  <span style={{ color: "var(--text-muted)" }}> = </span>
+                  <span style={{ color: "#22c55e" }}>&quot;api.example.com&quot;</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Block 3 — JSON Parse */}
+            <div
+              className="absolute flex items-stretch rounded-lg overflow-hidden block-shadow"
+              style={{ top: 155, left: 180, minWidth: 270 }}
+            >
+              <div className="w-1.5 rounded-l-lg" style={{ background: "#0ea5e9" }} />
+              <div style={{ background: "var(--surface-elevated)", flex: 1 }}>
+                <div className="flex items-center gap-2 px-3 py-2 text-xs border-b" style={{ borderColor: "var(--border-subtle)" }}>
+                  <Code2 className="w-3.5 h-3.5" style={{ color: "#0ea5e9" }} />
+                  <span style={{ color: "#0ea5e9" }} className="font-medium">JSON Parse</span>
+                </div>
+                <div className="px-3 py-2.5 font-mono text-sm" style={{ color: "var(--text)" }}>
+                  <span style={{ color: "#f59e0b" }}>data</span>
+                  <span style={{ color: "var(--text-muted)" }}> = </span>
+                  <span style={{ color: "#a855f7" }}>json.loads</span>
+                  <span style={{ color: "var(--text)" }}>(raw)</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Block 4 — For loop over results */}
+            <div
+              className="absolute flex items-stretch rounded-lg overflow-hidden block-shadow"
+              style={{ top: 155, left: 510, minWidth: 260 }}
             >
               <div className="w-1.5 rounded-l-lg" style={{ background: "#10b981" }} />
               <div style={{ background: "var(--surface-elevated)", flex: 1 }}>
                 <div className="flex items-center gap-2 px-3 py-2 text-xs border-b" style={{ borderColor: "var(--border-subtle)" }}>
                   <Repeat2 className="w-3.5 h-3.5" style={{ color: "#10b981" }} />
-                  <span style={{ color: "#10b981" }} className="font-medium">For Loop</span>
+                  <span style={{ color: "#10b981" }} className="font-medium">For Each</span>
                 </div>
                 <div className="px-3 py-2.5 font-mono text-sm" style={{ color: "var(--text)" }}>
                   <span style={{ color: "#3b82f6" }}>for</span>
-                  <span style={{ color: "#06b6d4" }}> i </span>
+                  <span style={{ color: "#06b6d4" }}> item </span>
                   <span style={{ color: "#3b82f6" }}>in</span>
-                  <span style={{ color: "var(--text)" }}> range(</span>
-                  <span style={{ color: "#f59e0b" }}>10</span>
-                  <span style={{ color: "var(--text)" }}>)</span>
+                  <span style={{ color: "#f59e0b" }}> data</span>
                 </div>
               </div>
             </div>
 
-            {/* Block 3 — Function */}
+            {/* Block 5 — Print output */}
             <div
               className="absolute flex items-stretch rounded-lg overflow-hidden block-shadow"
-              style={{ top: 160, left: 180, minWidth: 290 }}
-            >
-              <div className="w-1.5 rounded-l-lg" style={{ background: "#a855f7" }} />
-              <div style={{ background: "var(--surface-elevated)", flex: 1 }}>
-                <div className="flex items-center gap-2 px-3 py-2 text-xs border-b" style={{ borderColor: "var(--border-subtle)" }}>
-                  <FunctionSquare className="w-3.5 h-3.5" style={{ color: "#a855f7" }} />
-                  <span style={{ color: "#a855f7" }} className="font-medium">Function</span>
-                </div>
-                <div className="px-3 py-2.5 font-mono text-sm" style={{ color: "var(--text)" }}>
-                  <span style={{ color: "#3b82f6" }}>def </span>
-                  <span style={{ color: "#a855f7" }}>greet</span>
-                  <span style={{ color: "var(--text)" }}>(</span>
-                  <span style={{ color: "#f59e0b" }}>name</span>
-                  <span style={{ color: "var(--text)" }}>):</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Block 4 — If condition */}
-            <div
-              className="absolute flex items-stretch rounded-lg overflow-hidden block-shadow"
-              style={{ top: 160, left: 530, minWidth: 260 }}
-            >
-              <div className="w-1.5 rounded-l-lg" style={{ background: "#3b82f6" }} />
-              <div style={{ background: "var(--surface-elevated)", flex: 1 }}>
-                <div className="flex items-center gap-2 px-3 py-2 text-xs border-b" style={{ borderColor: "var(--border-subtle)" }}>
-                  <GitBranch className="w-3.5 h-3.5" style={{ color: "#3b82f6" }} />
-                  <span style={{ color: "#3b82f6" }} className="font-medium">Condition</span>
-                </div>
-                <div className="px-3 py-2.5 font-mono text-sm" style={{ color: "var(--text)" }}>
-                  <span style={{ color: "#3b82f6" }}>if </span>
-                  <span style={{ color: "#f59e0b" }}>i</span>
-                  <span style={{ color: "var(--text-muted)" }}> &gt; </span>
-                  <span style={{ color: "#f59e0b" }}>5</span>
-                  <span style={{ color: "var(--text)" }}>:</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Block 5 — Print */}
-            <div
-              className="absolute flex items-stretch rounded-lg overflow-hidden block-shadow"
-              style={{ top: 280, left: 280, minWidth: 240 }}
+              style={{ top: 285, left: 310, minWidth: 250 }}
             >
               <div className="w-1.5 rounded-l-lg" style={{ background: "#06b6d4" }} />
               <div style={{ background: "var(--surface-elevated)", flex: 1 }}>
@@ -297,28 +344,47 @@ export default function LandingPage() {
                 <div className="px-3 py-2.5 font-mono text-sm" style={{ color: "var(--text)" }}>
                   <span style={{ color: "#a855f7" }}>print</span>
                   <span style={{ color: "var(--text)" }}>(</span>
-                  <span style={{ color: "#22c55e" }}>&quot;Hello, &quot;</span>
-                  <span style={{ color: "var(--text-muted)" }}> + </span>
-                  <span style={{ color: "#f59e0b" }}>name</span>
+                  <span style={{ color: "#f59e0b" }}>item</span>
+                  <span style={{ color: "var(--text-muted)" }}>[</span>
+                  <span style={{ color: "#22c55e" }}>&quot;name&quot;</span>
+                  <span style={{ color: "var(--text-muted)" }}>]</span>
                   <span style={{ color: "var(--text)" }}>)</span>
                 </div>
               </div>
             </div>
 
-            {/* Connector SVG — between Variable and Function */}
+            {/* Connectors */}
             <svg
               className="absolute pointer-events-none"
               style={{ top: 0, left: 0, width: "100%", height: "100%" }}
             >
+              {/* Import → JSON Parse */}
               <path
-                d="M 360 65 C 400 65, 400 185, 180 185"
+                d="M 320 68 C 360 68, 220 120, 180 155"
                 fill="none"
                 stroke="rgba(99,102,241,0.4)"
                 strokeWidth="1.5"
                 strokeDasharray="4 3"
               />
+              {/* HTTP GET → JSON Parse */}
               <path
-                d="M 680 65 C 720 65, 720 185, 790 185"
+                d="M 380 68 C 340 68, 340 120, 310 155"
+                fill="none"
+                stroke="rgba(34,197,94,0.4)"
+                strokeWidth="1.5"
+                strokeDasharray="4 3"
+              />
+              {/* JSON Parse → For Each */}
+              <path
+                d="M 450 185 C 490 185, 490 185, 510 185"
+                fill="none"
+                stroke="rgba(14,165,233,0.4)"
+                strokeWidth="1.5"
+                strokeDasharray="4 3"
+              />
+              {/* For Each → Print */}
+              <path
+                d="M 640 185 C 680 185, 450 260, 430 285"
                 fill="none"
                 stroke="rgba(16,185,129,0.4)"
                 strokeWidth="1.5"
@@ -332,9 +398,9 @@ export default function LandingPage() {
       {/* Block types */}
       <section className="px-6 py-20 max-w-6xl mx-auto">
         <div className="text-center mb-14">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">Every Python construct, visualized</h2>
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">Every building block you need</h2>
           <p className="text-lg" style={{ color: "var(--text-muted)" }}>
-            Six flavors of blocks covering the full Python programming language fundamentals
+            Eight block categories covering Python fundamentals, data automation, and external imports
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -374,7 +440,7 @@ export default function LandingPage() {
           <div className="text-center mb-14">
             <h2 className="text-3xl md:text-4xl font-bold mb-4">Why Codeess?</h2>
             <p className="text-lg" style={{ color: "var(--text-muted)" }}>
-              Designed for learners, educators, and rapid prototypers
+              For learners, educators, and teams who automate real work
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -382,9 +448,9 @@ export default function LandingPage() {
               <div key={f.title} className="flex gap-4 p-6 rounded-xl" style={{ background: "var(--surface)", border: "1px solid var(--border-subtle)" }}>
                 <div
                   className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
-                  style={{ background: "rgba(99,102,241,0.12)" }}
+                  style={{ background: f.color ? `${f.color}20` : "rgba(99,102,241,0.12)" }}
                 >
-                  <f.icon className="w-5 h-5" style={{ color: "var(--primary)" }} />
+                  <f.icon className="w-5 h-5" style={{ color: f.color ?? "var(--primary)" }} />
                 </div>
                 <div>
                   <h3 className="font-semibold mb-1.5">{f.title}</h3>
@@ -401,19 +467,29 @@ export default function LandingPage() {
       {/* CTA */}
       <section className="px-6 py-24 text-center">
         <h2 className="text-4xl md:text-5xl font-bold mb-6">
-          Ready to start <span className="gradient-text">building?</span>
+          Ready to <span className="gradient-text">automate?</span>
         </h2>
         <p className="text-lg mb-10 max-w-xl mx-auto" style={{ color: "var(--text-muted)" }}>
-          Join thousands of learners building real Python programs visually.
+          Start from a template or build from scratch. Your automation pipeline is three clicks away.
         </p>
-        <Link
-          href="/projects"
-          className="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-semibold text-white text-lg transition-all btn-primary-glow"
-          style={{ background: "var(--primary)" }}
-        >
-          Open Projects
-          <ArrowRight className="w-5 h-5" />
-        </Link>
+        <div className="flex items-center gap-4 flex-wrap justify-center">
+          <Link
+            href="/projects"
+            className="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-semibold text-white text-lg transition-all btn-primary-glow"
+            style={{ background: "var(--primary)" }}
+          >
+            Open Projects
+            <ArrowRight className="w-5 h-5" />
+          </Link>
+          <Link
+            href="/templates"
+            className="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-semibold text-lg transition-all"
+            style={{ border: "1px solid var(--border)", color: "var(--text-muted)" }}
+          >
+            <LayoutTemplate className="w-5 h-5" />
+            Browse Templates
+          </Link>
+        </div>
       </section>
 
       {/* Footer */}

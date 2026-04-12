@@ -21,6 +21,7 @@ dependencies = [
     "bcrypt (==4.0.1)",
     "fastapi-cache (>=0.1.0,<0.2.0)",
     "redis (>=4.2.0)",
+    "requests (>=2.32.0,<3.0.0)",
 ]
 
 [tool.poetry]

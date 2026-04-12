@@ -14,6 +14,7 @@ const CATEGORIES: { label: string; color: string; types: string[] }[] = [
   { label: "Classes",   color: "#f43f5e", types: ["class"] },
   { label: "Output",    color: "#06b6d4", types: ["print"] },
   { label: "Imports",   color: "#6366f1", types: ["import_module"] },
+  { label: "Data",      color: "#0ea5e9", types: ["json_parse", "json_stringify", "csv_parse", "http_get", "http_post"] },
 ];
 
 function countStatements(stmts: ASTStatement[], counts: Record<string, number>) {

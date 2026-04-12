@@ -29,6 +29,12 @@ const FIELD_LABELS: Record<string, Record<string, string>> = {
     names: "Names to import (e.g. add, PI as pi — empty = whole module)",
     alias: "Alias for whole-module import (e.g. mu → import module as mu)",
   },
+  variable_increment: { name: "Variable name", by: "Increment by" },
+  json_parse:      { source: "JSON string variable", result: "Result variable" },
+  json_stringify:  { value: "Value or variable",    result: "Result variable" },
+  csv_parse:       { source: "CSV string variable",  result: "Result variable" },
+  http_get:        { url: "URL",                    result: "Result variable" },
+  http_post:       { url: "URL", body: "Body variable (dict)", result: "Result variable" },
 };
 
 interface PropertiesPanelProps {

@@ -36,7 +36,13 @@ export type BlockType =
   | "comment"
   | "instantiate"
   | "call_method"
-  | "import_module";
+  | "import_module"
+  | "variable_increment"
+  | "json_parse"
+  | "json_stringify"
+  | "csv_parse"
+  | "http_get"
+  | "http_post";
 
 export interface BlockData {
   id: string;
@@ -342,6 +348,83 @@ const BLOCK_META: Record<string, {
             )}
           </>
         )}
+      </span>
+    ),
+  },
+  variable_increment: {
+    color: "#f59e0b", bg: "rgba(245,158,11,0.06)", border: "rgba(245,158,11,0.2)",
+    icon: Code2, label: "Increment",
+    renderContent: (f) => (
+      <span>
+        <span style={{ color: "#f59e0b" }}>{f.name || "x"}</span>
+        <span style={{ color: "#71717a" }}> += </span>
+        <span style={{ color: "#22c55e" }}>{f.by || "1"}</span>
+      </span>
+    ),
+  },
+  json_parse: {
+    color: "#0ea5e9", bg: "rgba(14,165,233,0.06)", border: "rgba(14,165,233,0.2)",
+    icon: Code2, label: "Parse JSON",
+    renderContent: (f) => (
+      <span>
+        <span style={{ color: "#f59e0b" }}>{f.result || "data"}</span>
+        <span style={{ color: "#71717a" }}> = </span>
+        <span style={{ color: "#0ea5e9" }}>json.loads</span>
+        <span>(</span>
+        <span style={{ color: "#f59e0b" }}>{f.source || "json_string"}</span>
+        <span>)</span>
+      </span>
+    ),
+  },
+  json_stringify: {
+    color: "#0ea5e9", bg: "rgba(14,165,233,0.06)", border: "rgba(14,165,233,0.2)",
+    icon: Code2, label: "To JSON",
+    renderContent: (f) => (
+      <span>
+        <span style={{ color: "#f59e0b" }}>{f.result || "json_str"}</span>
+        <span style={{ color: "#71717a" }}> = </span>
+        <span style={{ color: "#0ea5e9" }}>json.dumps</span>
+        <span>(</span>
+        <span style={{ color: "#f59e0b" }}>{f.value || "data"}</span>
+        <span>)</span>
+      </span>
+    ),
+  },
+  csv_parse: {
+    color: "#0ea5e9", bg: "rgba(14,165,233,0.06)", border: "rgba(14,165,233,0.2)",
+    icon: Code2, label: "Parse CSV",
+    renderContent: (f) => (
+      <span>
+        <span style={{ color: "#f59e0b" }}>{f.result || "rows"}</span>
+        <span style={{ color: "#71717a" }}> = </span>
+        <span style={{ color: "#0ea5e9" }}>csv.parse</span>
+        <span>(</span>
+        <span style={{ color: "#f59e0b" }}>{f.source || "csv_str"}</span>
+        <span>)</span>
+      </span>
+    ),
+  },
+  http_get: {
+    color: "#22c55e", bg: "rgba(34,197,94,0.06)", border: "rgba(34,197,94,0.2)",
+    icon: Code2, label: "HTTP GET",
+    renderContent: (f) => (
+      <span>
+        <span style={{ color: "#f59e0b" }}>{f.result || "response"}</span>
+        <span style={{ color: "#71717a" }}> = </span>
+        <span style={{ color: "#22c55e" }}>GET </span>
+        <span style={{ color: "#06b6d4" }}>{f.url || "https://api.example.com"}</span>
+      </span>
+    ),
+  },
+  http_post: {
+    color: "#22c55e", bg: "rgba(34,197,94,0.06)", border: "rgba(34,197,94,0.2)",
+    icon: Code2, label: "HTTP POST",
+    renderContent: (f) => (
+      <span>
+        <span style={{ color: "#f59e0b" }}>{f.result || "response"}</span>
+        <span style={{ color: "#71717a" }}> = </span>
+        <span style={{ color: "#22c55e" }}>POST </span>
+        <span style={{ color: "#06b6d4" }}>{f.url || "https://api.example.com"}</span>
       </span>
     ),
   },

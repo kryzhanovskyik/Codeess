@@ -38,6 +38,20 @@ export interface RunReadSchema {
   finished_at?: string | null;
 }
 
+export interface ScheduledRunReadSchema {
+  id: string;
+  module_id: string;
+  user_id: string;
+  schedule_type: "hourly" | "daily" | "weekly";
+  schedule_hour?: number | null;
+  schedule_minute?: number | null;
+  schedule_weekday?: number | null;
+  is_active: boolean;
+  last_run_at?: string | null;
+  next_run_at?: string | null;
+  created_at: string;
+}
+
 // ─── AST Node Types ────────────────────────────────────────────────────────────
 
 /**
@@ -99,7 +113,12 @@ export type ASTStatement =
   | ASTClassDef
   | ASTExprStatement
   | ASTImport
-  | ASTImportModule;
+  | ASTImportModule
+  | ASTJsonParse
+  | ASTJsonStringify
+  | ASTCsvParse
+  | ASTHttpGet
+  | ASTHttpPost;
 
 export interface ASTAssign {
   type: "assign";
@@ -206,5 +225,41 @@ export interface ASTImportModule {
   module: string;
   names: string[];
   as?: string;
+  _meta?: ASTMeta;
+}
+
+export interface ASTJsonParse {
+  type: "json_parse";
+  source: ASTExpression;
+  result: string;
+  _meta?: ASTMeta;
+}
+
+export interface ASTJsonStringify {
+  type: "json_stringify";
+  value: ASTExpression;
+  result: string;
+  _meta?: ASTMeta;
+}
+
+export interface ASTCsvParse {
+  type: "csv_parse";
+  source: ASTExpression;
+  result: string;
+  _meta?: ASTMeta;
+}
+
+export interface ASTHttpGet {
+  type: "http_get";
+  url: ASTExpression;
+  result: string;
+  _meta?: ASTMeta;
+}
+
+export interface ASTHttpPost {
+  type: "http_post";
+  url: ASTExpression;
+  body: ASTExpression;
+  result: string;
   _meta?: ASTMeta;
 }

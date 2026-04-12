@@ -82,6 +82,12 @@ const DEFAULT_FIELDS: Record<BlockType, Record<string, string>> = {
   instantiate: { varName: "obj", className: "MyClass", args: "" },
   call_method: { obj: "obj", method: "my_method", args: "" },
   import_module: { module: "", names: "", alias: "" },
+  variable_increment: { name: "x", by: "1" },
+  json_parse: { source: "json_string", result: "data" },
+  json_stringify: { value: "data", result: "json_str" },
+  csv_parse: { source: "csv_str", result: "rows" },
+  http_get: { url: "https://api.example.com", result: "response" },
+  http_post: { url: "https://api.example.com", body: "{}", result: "response" },
 };
 
 // ─── Tree mutation utilities ──────────────────────────────────────────────────

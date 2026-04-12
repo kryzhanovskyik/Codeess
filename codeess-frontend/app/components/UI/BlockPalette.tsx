@@ -103,6 +103,20 @@ const PALETTE_CATEGORIES = [
       { type: "import_module", label: "Import Module", hint: "from module import ..." },
     ],
   },
+  {
+    label: "Data",
+    color: "#0ea5e9",
+    bg: "rgba(14,165,233,0.10)",
+    border: "rgba(14,165,233,0.20)",
+    icon: Code2,
+    blocks: [
+      { type: "json_parse",     label: "Parse JSON",  hint: "data = json.loads(str)" },
+      { type: "json_stringify", label: "To JSON",     hint: "s = json.dumps(data)" },
+      { type: "csv_parse",      label: "Parse CSV",   hint: "rows = csv.parse(str)" },
+      { type: "http_get",       label: "HTTP GET",    hint: "res = GET url" },
+      { type: "http_post",      label: "HTTP POST",   hint: "res = POST url body" },
+    ],
+  },
 ];
 
 export default function BlockPalette() {

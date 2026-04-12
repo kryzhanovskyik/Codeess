@@ -15,6 +15,7 @@ from src.logic.ast.statements import (
     Return, Raise,
     ExprStatement, ClassDef, FunctionDef,
     Import, ImportModule,
+    JsonParse, JsonStringify, CsvParse, HttpGet, HttpPost,
 )
 from src.logic.ast.base import Expression, Statement
 
@@ -209,6 +210,21 @@ def _build_statement_inner(data) -> Statement:
             # Defensive: handle comma-separated string if serialised that way
             names = [n.strip() for n in names.split(",") if n.strip()]
         return ImportModule(data["module"], names, as_name=data.get("as"))
+
+    if node_type == "json_parse":
+        return JsonParse(build_expression(data["source"]), data["result"])
+
+    if node_type == "json_stringify":
+        return JsonStringify(build_expression(data["value"]), data["result"])
+
+    if node_type == "csv_parse":
+        return CsvParse(build_expression(data["source"]), data["result"])
+
+    if node_type == "http_get":
+        return HttpGet(build_expression(data["url"]), data["result"])
+
+    if node_type == "http_post":
+        return HttpPost(build_expression(data["url"]), build_expression(data["body"]), data["result"])
 
     raise ValueError(f"Unknown statement type: {node_type}")
 

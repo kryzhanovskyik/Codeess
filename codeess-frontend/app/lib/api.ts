@@ -12,6 +12,7 @@ import type {
   ModuleReadSchema,
   RunReadSchema,
   ASTProgram,
+  ScheduledRunReadSchema,
 } from "./types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -51,7 +52,7 @@ async function request<T>(
 export async function login(email: string, password: string): Promise<{ access_token: string }> {
   return request("/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password, username: "" }),
+    body: JSON.stringify({ email, password }),
   });
 }
 
@@ -102,6 +103,16 @@ export async function updateProject(
 
 export async function deleteProject(projectId: string): Promise<void> {
   await request(`/projects/${projectId}`, { method: "DELETE" });
+}
+
+export async function createProjectFromTemplate(
+  projectTitle: string,
+  description: string,
+  astJson: ASTProgram
+): Promise<{ projectId: string; moduleId: string }> {
+  const { project } = await createProject({ title: projectTitle, description });
+  const { module: mod } = await createModule(project.id, { name: "main", ast_json: astJson });
+  return { projectId: project.id, moduleId: mod.id };
 }
 
 // ─── Modules ──────────────────────────────────────────────────────────────────
@@ -179,4 +190,31 @@ export async function pollRun(
     await new Promise((r) => setTimeout(r, 600));
   }
   throw new Error("Run timed out after 30 seconds");
+}
+
+// ─── Scheduled Runs ───────────────────────────────────────────────────────────
+
+export async function getSchedules(moduleId: string): Promise<ScheduledRunReadSchema[]> {
+  return request(`/schedules/module/${moduleId}`);
+}
+
+export async function createSchedule(data: {
+  module_id: string;
+  schedule_type: "hourly" | "daily" | "weekly";
+  schedule_hour?: number;
+  schedule_minute?: number;
+  schedule_weekday?: number;
+}): Promise<ScheduledRunReadSchema> {
+  return request("/schedules", { method: "POST", body: JSON.stringify(data) });
+}
+
+export async function patchSchedule(
+  scheduleId: string,
+  data: { is_active?: boolean }
+): Promise<ScheduledRunReadSchema> {
+  return request(`/schedules/${scheduleId}`, { method: "PATCH", body: JSON.stringify(data) });
+}
+
+export async function deleteSchedule(scheduleId: string): Promise<void> {
+  await request(`/schedules/${scheduleId}`, { method: "DELETE" });
 }

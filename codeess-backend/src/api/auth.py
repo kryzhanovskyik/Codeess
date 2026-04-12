@@ -4,7 +4,7 @@ from src.cache import cache
 from src.repositories.mappers.mappers import UserDataMapper
 from src.services.auth import AuthService
 from src.api.dependencies import DBDep, UserIdDep
-from src.schemas.users import UserCreateSchema, UserCreateRequestSchema
+from src.schemas.users import UserCreateSchema, UserCreateRequestSchema, UserLoginSchema
 from src.exceptions import UserAlreadyExistsException
 
 
@@ -30,7 +30,7 @@ async def register_user(db: DBDep, data: UserCreateRequestSchema):
 @router.post("/login")
 async def login_user(
     db: DBDep,
-    data: UserCreateRequestSchema,
+    data: UserLoginSchema,
     response: Response,
 ):
     user = await db.users.get_user_with_hashed_password(email=data.email)

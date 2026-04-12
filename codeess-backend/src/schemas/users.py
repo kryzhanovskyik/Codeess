@@ -11,6 +11,11 @@ class UserCreateRequestSchema(BaseModel):
     username: str = Field(min_length=2, max_length=50)
 
 
+class UserLoginSchema(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
 class UserCreateSchema(BaseModel):
     email: EmailStr
     hashed_password: str

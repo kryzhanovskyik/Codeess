@@ -729,6 +729,38 @@ function blockToStatements(block: BlockData): ASTStatement[] {
       return [{ type: "import_module", module: moduleName, names, ...(alias ? { as: alias } : {}), _meta: meta(block) }];
     }
 
+    // ── Data blocks ───────────────────────────────────────────────────────────
+    case "variable_increment": {
+      const varName = f.name || "x";
+      const by = f.by?.trim() || "1";
+      return [{
+        type: "assign",
+        name: varName,
+        value: { type: "add", operands: [{ type: "var", name: varName }, parseValueToExpr(by)] },
+        _meta: meta(block),
+      }];
+    }
+
+    case "json_parse": {
+      return [{ type: "json_parse", source: parseValueToExpr(f.source || "json_string"), result: f.result || "data", _meta: meta(block) }];
+    }
+
+    case "json_stringify": {
+      return [{ type: "json_stringify", value: parseValueToExpr(f.value || "data"), result: f.result || "json_str", _meta: meta(block) }];
+    }
+
+    case "csv_parse": {
+      return [{ type: "csv_parse", source: parseValueToExpr(f.source || "csv_str"), result: f.result || "rows", _meta: meta(block) }];
+    }
+
+    case "http_get": {
+      return [{ type: "http_get", url: parseValueToExpr(`"${f.url || "https://api.example.com"}"`), result: f.result || "response", _meta: meta(block) }];
+    }
+
+    case "http_post": {
+      return [{ type: "http_post", url: parseValueToExpr(`"${f.url || "https://api.example.com"}"`), body: parseValueToExpr(f.body || "data"), result: f.result || "response", _meta: meta(block) }];
+    }
+
     // ── Fallback ──────────────────────────────────────────────────────────────
     default:
       return [];

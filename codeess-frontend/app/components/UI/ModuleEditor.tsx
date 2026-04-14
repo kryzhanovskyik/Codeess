@@ -251,15 +251,16 @@ export default function ModuleEditor({
 
       {/* Top toolbar */}
       <div
-        className="flex items-center justify-between px-4 py-2 shrink-0"
+        className="flex items-center justify-between px-2 sm:px-4 py-2 shrink-0 gap-2"
         style={{
           background: "var(--surface)",
           borderBottom: "1px solid var(--border)",
           height: "52px",
+          minWidth: 0,
         }}
       >
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm" style={{ color: "var(--text-muted)" }}>
+        {/* Breadcrumb — hidden on very small screens */}
+        <div className="hidden sm:flex items-center gap-2 text-sm shrink-0" style={{ color: "var(--text-muted)" }}>
           <Link
             href="/projects"
             className="hover:text-white transition-colors"
@@ -277,8 +278,8 @@ export default function ModuleEditor({
           <span style={{ color: "var(--text)" }}>{moduleName}</span>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-2">
+        {/* Actions — scrollable on mobile */}
+        <div className="flex items-center gap-1.5 overflow-x-auto min-w-0 ml-auto" style={{ scrollbarWidth: "none" }}>
           {/* Save status indicator */}
           {saveStatus === "saving" && (
             <span className="flex items-center gap-1 text-xs" style={{ color: "var(--text-muted)" }}>
@@ -334,7 +335,7 @@ export default function ModuleEditor({
           <button
             onClick={() => setShowSchedule(true)}
             title="Scheduled runs"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
+            className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-sm font-medium transition-all shrink-0"
             style={{
               background: "var(--surface-elevated)",
               border: "1px solid var(--border)",
@@ -342,13 +343,13 @@ export default function ModuleEditor({
             }}
           >
             <Calendar className="w-3.5 h-3.5" />
-            Schedule
+            <span className="hidden sm:inline">Schedule</span>
           </button>
 
           <button
             onClick={() => setShowPython((v) => !v)}
             title="Toggle Python preview"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
+            className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-sm font-medium transition-all shrink-0"
             style={{
               background: showPython ? "rgba(99,102,241,0.15)" : "var(--surface-elevated)",
               border: showPython ? "1px solid rgba(99,102,241,0.4)" : "1px solid var(--border)",
@@ -356,13 +357,13 @@ export default function ModuleEditor({
             }}
           >
             <Code2 className="w-3.5 h-3.5" />
-            Python
+            <span className="hidden sm:inline">Python</span>
           </button>
 
           <button
             onClick={handleSave}
             disabled={saveStatus === "saving"}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
+            className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-sm font-medium transition-all shrink-0"
             style={{
               background: "var(--surface-elevated)",
               border: "1px solid var(--border)",
@@ -371,13 +372,13 @@ export default function ModuleEditor({
             }}
           >
             <Save className="w-3.5 h-3.5" />
-            Save
+            <span className="hidden sm:inline">Save</span>
           </button>
 
           <button
             onClick={handleRun}
             disabled={isRunning || saveStatus === "saving"}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
+            className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-sm font-medium transition-all shrink-0"
             style={{
               background: isRunning ? "rgba(99,102,241,0.3)" : "var(--primary)",
               color: "#fff",
@@ -387,12 +388,12 @@ export default function ModuleEditor({
             {isRunning ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Running…
+                <span className="hidden sm:inline">Running…</span>
               </>
             ) : (
               <>
                 <Play className="w-3.5 h-3.5" />
-                Run
+                <span className="hidden sm:inline">Run</span>
               </>
             )}
           </button>
@@ -406,7 +407,7 @@ export default function ModuleEditor({
           <div
             className="flex flex-col shrink-0 border-r overflow-hidden"
             style={{
-              width: 380,
+              width: "min(380px, 50vw)",
               background: "var(--surface)",
               borderColor: "var(--border)",
             }}

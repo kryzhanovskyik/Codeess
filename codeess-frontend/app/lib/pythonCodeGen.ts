@@ -164,6 +164,14 @@ function blocksToPythonLines(blocks: BlockData[], depth: number): string[] {
         lines.push(`${d}${f.result || "response"} = requests.post("${f.url || "https://api.example.com"}", json=${f.body || "data"}, timeout=10).json()`);
         break;
 
+      case "break":
+        lines.push(`${d}break`);
+        break;
+
+      case "continue":
+        lines.push(`${d}continue`);
+        break;
+
       default:
         break;
     }

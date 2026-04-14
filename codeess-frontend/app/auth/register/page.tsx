@@ -46,12 +46,12 @@ export default function RegisterPage() {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-4"
+      className="min-h-screen flex items-center justify-center px-4 py-8"
       style={{ background: "var(--bg)" }}
       suppressHydrationWarning
     >
       <div
-        className="w-full max-w-sm p-8 rounded-2xl"
+        className="w-full max-w-sm p-6 sm:p-8 rounded-2xl"
         style={{
           background: "var(--surface)",
           border: "1px solid var(--border)",
@@ -101,8 +101,8 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full px-3 py-2.5 rounded-lg text-sm outline-none"
-              style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)", color: "var(--text)" }}
+              className="w-full px-3 py-2.5 rounded-lg outline-none"
+              style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)", color: "var(--text)", fontSize: "16px" }}
             />
           </div>
 
@@ -117,8 +117,8 @@ export default function RegisterPage() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="coolcoder"
-              className="w-full px-3 py-2.5 rounded-lg text-sm outline-none"
-              style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)", color: "var(--text)" }}
+              className="w-full px-3 py-2.5 rounded-lg outline-none"
+              style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)", color: "var(--text)", fontSize: "16px" }}
             />
           </div>
 
@@ -133,8 +133,8 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
-              className="w-full px-3 py-2.5 rounded-lg text-sm outline-none"
-              style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)", color: "var(--text)" }}
+              className="w-full px-3 py-2.5 rounded-lg outline-none"
+              style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)", color: "var(--text)", fontSize: "16px" }}
             />
           </div>
 
@@ -149,8 +149,8 @@ export default function RegisterPage() {
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               placeholder="Repeat password"
-              className="w-full px-3 py-2.5 rounded-lg text-sm outline-none"
-              style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)", color: "var(--text)" }}
+              className="w-full px-3 py-2.5 rounded-lg outline-none"
+              style={{ background: "var(--surface-elevated)", border: "1px solid var(--border)", color: "var(--text)", fontSize: "16px" }}
             />
           </div>
 

@@ -177,8 +177,8 @@ export interface ASTForEach {
   _meta?: ASTMeta;
 }
 
-export interface ASTBreak { type: "break" }
-export interface ASTContinue { type: "continue" }
+export interface ASTBreak { type: "break"; _meta?: ASTMeta }
+export interface ASTContinue { type: "continue"; _meta?: ASTMeta }
 
 export interface ASTReturn {
   type: "return";

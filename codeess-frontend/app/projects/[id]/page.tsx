@@ -64,7 +64,7 @@ export default function ProjectDetailPage() {
       <div className="min-h-screen" style={{ background: "var(--bg)" }}>
         {/* Page header */}
         <div
-          className="px-8 py-6 border-b"
+          className="px-4 sm:px-8 py-5 sm:py-6 border-b"
           style={{ borderColor: "var(--border-subtle)", background: "var(--surface)" }}
         >
           {/* Breadcrumb */}
@@ -103,7 +103,7 @@ export default function ProjectDetailPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap mt-1 sm:mt-0">
                 <button
                   className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors"
                   style={{
@@ -131,7 +131,7 @@ export default function ProjectDetailPage() {
         {/* Module search bar */}
         {!loading && modules.length > 0 && (
           <div
-            className="px-8 py-3 border-b"
+            className="px-4 sm:px-8 py-3 border-b"
             style={{ borderColor: "var(--border-subtle)", background: "var(--surface)" }}
           >
             <div
@@ -157,8 +157,8 @@ export default function ProjectDetailPage() {
 
         {/* Modules grid */}
         {!loading && (
-          <div className="p-8">
-            <h2 className="text-sm font-medium mb-4" style={{ color: "var(--text-muted)" }}>
+          <div className="p-4 sm:p-8">
+            <h2 className="text-xs sm:text-sm font-medium mb-4" style={{ color: "var(--text-muted)" }}>
               MODULES
             </h2>
 

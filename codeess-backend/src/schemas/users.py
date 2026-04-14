@@ -12,7 +12,7 @@ class UserCreateRequestSchema(BaseModel):
 
 
 class UserLoginSchema(BaseModel):
-    email: EmailStr
+    identifier: str = Field(min_length=1, max_length=254, description="Email address or username")
     password: str = Field(min_length=1, max_length=128)
 
 

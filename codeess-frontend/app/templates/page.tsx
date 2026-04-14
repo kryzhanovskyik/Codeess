@@ -83,7 +83,7 @@ export default function TemplatesPage() {
         </Link>
       </nav>
 
-      <div className="max-w-5xl mx-auto px-6 py-12">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         {/* Header */}
         <div className="mb-10 text-center">
           <h1 className="text-3xl font-bold mb-3">Start from a template</h1>
@@ -121,7 +121,7 @@ export default function TemplatesPage() {
               }}
             />
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}

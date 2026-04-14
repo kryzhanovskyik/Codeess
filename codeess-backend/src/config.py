@@ -40,6 +40,11 @@ class Settings(BaseSettings):
 
     ALLOWED_ORIGINS: list[str] = ["http://localhost:3000"]
 
+    @property
+    def COOKIE_SECURE(self) -> bool:
+        """True only in PROD so that httponly cookies work over plain HTTP in local/dev/mobile."""
+        return self.MODE == "PROD"
+
     model_config = SettingsConfigDict(env_file=LOCAL_ENV_PATH)
 
 settings = Settings()

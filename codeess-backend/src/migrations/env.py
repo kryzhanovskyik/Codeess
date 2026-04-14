@@ -13,6 +13,7 @@ from src.models.users import UserModel
 from src.models.projects import ProjectModel
 from src.models.modules import ModuleModel
 from src.models.runs import RunModel
+from src.models.schedules import ScheduledRunModel
 from src.config import settings
 
 # this is the Alembic Config object, which provides

@@ -4,7 +4,6 @@ from datetime import datetime, timezone
 
 from src.tasks.celery_app import celery_instance
 from src.database import async_session_maker_null_pool
-from src.models.schedules import ScheduledRunModel
 from src.models.runs import RunModel
 from src.repositories.schedules import ScheduledRunRepository, compute_next_run
 

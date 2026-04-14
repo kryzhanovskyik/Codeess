@@ -138,17 +138,17 @@ export default function LandingPage() {
             Codeess
           </span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href="/templates"
-            className="text-sm px-4 py-1.5 rounded-md transition-colors"
+            className="hidden sm:block text-sm px-4 py-1.5 rounded-md transition-colors"
             style={{ color: "var(--text-muted)" }}
           >
             Templates
           </Link>
           <Link
             href="/projects"
-            className="text-sm px-4 py-1.5 rounded-md transition-colors"
+            className="hidden sm:block text-sm px-4 py-1.5 rounded-md transition-colors"
             style={{ color: "var(--text-muted)" }}
           >
             Sign In
@@ -164,30 +164,29 @@ export default function LandingPage() {
       </nav>
 
       {/* Hero */}
-      <section className="flex flex-col items-center justify-center px-6 pt-24 pb-20 text-center">
+      <section className="flex flex-col items-center justify-center px-4 sm:px-6 pt-16 sm:pt-24 pb-16 sm:pb-20 text-center">
         <div
-          className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-full mb-8 font-medium"
+          className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-full mb-6 sm:mb-8 font-medium"
           style={{ background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.25)", color: "var(--primary)" }}
         >
           <Zap className="w-3 h-3" />
           Automate your work. No code.
         </div>
 
-        <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 max-w-4xl leading-none">
+        <h1 className="text-3xl sm:text-5xl md:text-7xl font-bold tracking-tight mb-5 sm:mb-6 max-w-4xl leading-tight">
           Build Python automations
-          <br />
-          <span className="gradient-text">by dragging blocks</span>
+          <span className="block sm:inline"><> </><span className="gradient-text">by dragging blocks</span></span>
         </h1>
 
-        <p className="text-lg md:text-xl max-w-2xl mb-10 leading-relaxed" style={{ color: "var(--text-muted)" }}>
+        <p className="text-base sm:text-lg md:text-xl max-w-2xl mb-8 sm:mb-10 leading-relaxed" style={{ color: "var(--text-muted)" }}>
           Read CSVs, call APIs, send data — no syntax, no frustration.
           Run pipelines on a schedule or instantly.
         </p>
 
-        <div className="flex items-center gap-4 flex-wrap justify-center">
+        <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 w-full sm:w-auto">
           <Link
             href="/projects"
-            className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold text-white transition-all btn-primary-glow"
+            className="flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-lg font-semibold text-white transition-all btn-primary-glow"
             style={{ background: "var(--primary)" }}
           >
             Start Building
@@ -195,7 +194,7 @@ export default function LandingPage() {
           </Link>
           <Link
             href="/templates"
-            className="flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-colors"
+            className="flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-lg font-medium transition-colors"
             style={{ color: "var(--text-muted)", border: "1px solid var(--border)", background: "transparent" }}
           >
             <LayoutTemplate className="w-4 h-4" />
@@ -203,7 +202,7 @@ export default function LandingPage() {
           </Link>
           <Link
             href="/projects"
-            className="flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-colors"
+            className="flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-lg font-medium transition-colors"
             style={{ color: "var(--text-muted)", border: "1px solid var(--border)", background: "transparent" }}
           >
             View Projects
@@ -213,7 +212,7 @@ export default function LandingPage() {
       </section>
 
       {/* Editor Preview */}
-      <section className="px-6 pb-20 max-w-6xl mx-auto">
+      <section className="px-4 sm:px-6 pb-16 sm:pb-20 max-w-6xl mx-auto">
         <div
           className="rounded-2xl overflow-hidden border"
           style={{ border: "1px solid var(--border)", background: "var(--surface)" }}
@@ -250,8 +249,9 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Fake canvas with blocks */}
-          <div className="canvas-grid p-8" style={{ minHeight: "400px", position: "relative" }}>
+          {/* Fake canvas with blocks — desktop: absolute layout, mobile: stacked list */}
+          {/* Desktop canvas */}
+          <div className="hidden md:block canvas-grid" style={{ minHeight: "400px", position: "relative", padding: "2rem" }}>
 
             {/* Block 1 — Import */}
             <div
@@ -392,14 +392,34 @@ export default function LandingPage() {
               />
             </svg>
           </div>
+
+          {/* Mobile pipeline — stacked blocks */}
+          <div className="md:hidden canvas-grid p-4 flex flex-col gap-3">
+            {[
+              { color: "#6366f1", Icon: LayoutTemplate, label: "Import Module", code: <><span style={{color:"#3b82f6"}}>import </span><span style={{color:"#6366f1"}}>json</span></> },
+              { color: "#22c55e", Icon: Database, label: "HTTP GET", code: <><span style={{color:"#0ea5e9"}}>url</span><span style={{color:"var(--text-muted)"}}> = </span><span style={{color:"#22c55e"}}>&quot;api.example.com&quot;</span></> },
+              { color: "#0ea5e9", Icon: Code2, label: "JSON Parse", code: <><span style={{color:"#f59e0b"}}>data</span><span style={{color:"var(--text-muted)"}}> = </span><span style={{color:"#a855f7"}}>json.loads</span><span style={{color:"var(--text)"}}>(...)</span></> },
+              { color: "#10b981", Icon: Repeat2, label: "For Each", code: <><span style={{color:"#3b82f6"}}>for</span><span style={{color:"#06b6d4"}}> item </span><span style={{color:"#3b82f6"}}>in</span><span style={{color:"#f59e0b"}}> data</span></> },
+              { color: "#06b6d4", Icon: Terminal, label: "Print", code: <><span style={{color:"#a855f7"}}>print</span><span style={{color:"var(--text)"}}>( item[</span><span style={{color:"#22c55e"}}>&quot;name&quot;</span><span style={{color:"var(--text)"}}>] )</span></> },
+            ].map(({ color, Icon, label, code }) => (
+              <div key={label} className="flex items-stretch rounded-lg overflow-hidden block-shadow">
+                <div className="w-1.5 rounded-l-lg shrink-0" style={{ background: color }} />
+                <div className="flex items-center gap-3 px-3 py-2.5 flex-1" style={{ background: "var(--surface-elevated)" }}>
+                  <Icon className="w-3.5 h-3.5 shrink-0" style={{ color }} />
+                  <span className="text-xs font-medium w-24 shrink-0" style={{ color }}>{label}</span>
+                  <span className="font-mono text-xs" style={{ color: "var(--text)" }}>{code}</span>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* Block types */}
-      <section className="px-6 py-20 max-w-6xl mx-auto">
-        <div className="text-center mb-14">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">Every building block you need</h2>
-          <p className="text-lg" style={{ color: "var(--text-muted)" }}>
+      <section className="px-4 sm:px-6 py-16 sm:py-20 max-w-6xl mx-auto">
+        <div className="text-center mb-10 sm:mb-14">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4">Every building block you need</h2>
+          <p className="text-base sm:text-lg" style={{ color: "var(--text-muted)" }}>
             Eight block categories covering Python fundamentals, data automation, and external imports
           </p>
         </div>
@@ -411,7 +431,7 @@ export default function LandingPage() {
               style={{
                 background: block.bg,
                 border: `1px solid ${block.border}`,
-                animationDelay: `${i * 0.07}s`,
+                animationDelay: `${(i * 0.07).toFixed(2)}s`,
               }}
             >
               <div className="flex items-center gap-3 mb-3">
@@ -433,13 +453,13 @@ export default function LandingPage() {
 
       {/* Features */}
       <section
-        className="px-6 py-20 border-t border-b"
+        className="px-4 sm:px-6 py-16 sm:py-20 border-t border-b"
         style={{ borderColor: "var(--border-subtle)" }}
       >
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-14">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Why Codeess?</h2>
-            <p className="text-lg" style={{ color: "var(--text-muted)" }}>
+          <div className="text-center mb-10 sm:mb-14">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4">Why Codeess?</h2>
+            <p className="text-base sm:text-lg" style={{ color: "var(--text-muted)" }}>
               For learners, educators, and teams who automate real work
             </p>
           </div>
@@ -465,17 +485,17 @@ export default function LandingPage() {
       </section>
 
       {/* CTA */}
-      <section className="px-6 py-24 text-center">
-        <h2 className="text-4xl md:text-5xl font-bold mb-6">
+      <section className="px-4 sm:px-6 py-16 sm:py-24 text-center">
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-5 sm:mb-6">
           Ready to <span className="gradient-text">automate?</span>
         </h2>
-        <p className="text-lg mb-10 max-w-xl mx-auto" style={{ color: "var(--text-muted)" }}>
+        <p className="text-base sm:text-lg mb-8 sm:mb-10 max-w-xl mx-auto" style={{ color: "var(--text-muted)" }}>
           Start from a template or build from scratch. Your automation pipeline is three clicks away.
         </p>
-        <div className="flex items-center gap-4 flex-wrap justify-center">
+        <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 justify-center">
           <Link
             href="/projects"
-            className="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-semibold text-white text-lg transition-all btn-primary-glow"
+            className="flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-4 rounded-xl font-semibold text-white text-lg transition-all btn-primary-glow"
             style={{ background: "var(--primary)" }}
           >
             Open Projects
@@ -483,7 +503,7 @@ export default function LandingPage() {
           </Link>
           <Link
             href="/templates"
-            className="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-semibold text-lg transition-all"
+            className="flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-4 rounded-xl font-semibold text-lg transition-all"
             style={{ border: "1px solid var(--border)", color: "var(--text-muted)" }}
           >
             <LayoutTemplate className="w-5 h-5" />

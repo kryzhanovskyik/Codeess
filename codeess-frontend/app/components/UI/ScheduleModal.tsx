@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Clock, Loader2, Trash2, ToggleLeft, ToggleRight, Plus } from "lucide-react";
-import { getSchedules, createSchedule, patchSchedule, deleteSchedule } from "@/app/lib/api";
-import type { ScheduledRunReadSchema } from "@/app/lib/types";
+import { X, Clock, Loader2, Trash2, ToggleLeft, ToggleRight, Plus, ChevronUp, ChevronDown } from "lucide-react";
+import { getSchedules, createSchedule, patchSchedule, deleteSchedule, listRuns } from "@/app/lib/api";
+import type { ScheduledRunReadSchema, RunReadSchema } from "@/app/lib/types";
 
 interface ScheduleModalProps {
   moduleId: string;
@@ -20,9 +20,11 @@ function formatNext(dt: string | null | undefined): string {
 
 export default function ScheduleModal({ moduleId, moduleName, onClose }: ScheduleModalProps) {
   const [schedules, setSchedules] = useState<ScheduledRunReadSchema[]>([]);
+  const [runs, setRuns] = useState<RunReadSchema[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [expandedRun, setExpandedRun] = useState<string | null>(null);
 
   // New schedule form
   const [type, setType] = useState<"hourly" | "daily" | "weekly">("daily");
@@ -33,7 +35,14 @@ export default function ScheduleModal({ moduleId, moduleName, onClose }: Schedul
   const load = async () => {
     setLoading(true);
     try {
-      setSchedules(await getSchedules(moduleId));
+      const [sched, runsData] = await Promise.all([
+        getSchedules(moduleId),
+        listRuns(moduleId),
+      ]);
+      setSchedules(sched);
+      setRuns(runsData.sort((a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      ));
     } catch {
       setError("Failed to load schedules.");
     } finally {
@@ -169,6 +178,64 @@ export default function ScheduleModal({ moduleId, moduleName, onClose }: Schedul
           </div>
         )}
 
+        {/* Run history */}
+        <div className="mb-5">
+          <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--text-dim)" }}>
+            Run History
+          </p>
+          {!loading && runs.length === 0 && (
+            <p className="text-sm" style={{ color: "var(--text-dim)" }}>No runs yet.</p>
+          )}
+          <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+            {runs.slice(0, 20).map((r) => {
+              const isExpanded = expandedRun === r.id;
+              const output = r.output_json?.output as string[] | string | undefined;
+              const outputText = Array.isArray(output) ? output.join("\n") : (output ?? "");
+              return (
+                <div
+                  key={r.id}
+                  className="rounded-lg overflow-hidden"
+                  style={{ border: "1px solid var(--border)", background: "var(--surface-elevated)" }}
+                >
+                  <button
+                    className="w-full flex items-center justify-between px-3 py-2 text-left"
+                    onClick={() => setExpandedRun(isExpanded ? null : r.id)}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="inline-block w-2 h-2 rounded-full flex-shrink-0"
+                        style={{
+                          background: r.status === "done" ? "#22c55e" : r.status === "failed" ? "#ef4444" : "#f59e0b",
+                        }}
+                      />
+                      <span className="text-xs font-medium" style={{ color: "var(--text)" }}>
+                        {r.status.charAt(0).toUpperCase() + r.status.slice(1)}
+                      </span>
+                      <span className="text-xs" style={{ color: "var(--text-dim)" }}>
+                        {new Date(r.created_at).toLocaleString()}
+                      </span>
+                    </div>
+                    <span className="text-xs" style={{ color: "var(--text-dim)" }}>{isExpanded ? "▲" : "▼"}</span>
+                  </button>
+                  {isExpanded && (
+                    <div
+                      className="px-3 pb-3 text-xs font-mono whitespace-pre-wrap"
+                      style={{ color: r.errors ? "#ef4444" : "#22c55e", borderTop: "1px solid var(--border)" }}
+                    >
+                      {r.errors
+                        ? <span className="block pt-2">{r.errors}</span>
+                        : outputText
+                          ? <span className="block pt-2">{outputText}</span>
+                          : <span className="block pt-2 italic" style={{ color: "var(--text-dim)" }}>No output</span>
+                      }
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Create new */}
         <div
           className="rounded-xl p-4 space-y-3"
@@ -201,22 +268,52 @@ export default function ScheduleModal({ moduleId, moduleName, onClose }: Schedul
             {type !== "hourly" && (
               <div className="flex-1">
                 <label className="text-xs" style={{ color: "var(--text-dim)" }}>Hour (0–23)</label>
-                <input
-                  type="number" min={0} max={23} value={hour}
-                  onChange={(e) => setHour(Number(e.target.value))}
-                  className="w-full px-3 py-1.5 rounded-lg text-sm outline-none mt-0.5"
-                  style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)" }}
-                />
+                <div className="flex items-center mt-0.5 rounded-lg overflow-hidden" style={{ border: "1px solid var(--border)", background: "var(--surface)" }}>
+                  <button
+                    type="button"
+                    onClick={() => setHour((h) => Math.max(0, h - 1))}
+                    className="flex items-center justify-center w-8 h-8 flex-shrink-0 transition-colors hover:opacity-70"
+                    style={{ color: "var(--text-dim)", borderRight: "1px solid var(--border)" }}
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="flex-1 text-center text-sm font-mono select-none" style={{ color: "var(--text)" }}>
+                    {String(hour).padStart(2, "0")}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setHour((h) => Math.min(23, h + 1))}
+                    className="flex items-center justify-center w-8 h-8 flex-shrink-0 transition-colors hover:opacity-70"
+                    style={{ color: "var(--text-dim)", borderLeft: "1px solid var(--border)" }}
+                  >
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             )}
             <div className="flex-1">
               <label className="text-xs" style={{ color: "var(--text-dim)" }}>Minute (0–59)</label>
-              <input
-                type="number" min={0} max={59} value={minute}
-                onChange={(e) => setMinute(Number(e.target.value))}
-                className="w-full px-3 py-1.5 rounded-lg text-sm outline-none mt-0.5"
-                style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)" }}
-              />
+              <div className="flex items-center mt-0.5 rounded-lg overflow-hidden" style={{ border: "1px solid var(--border)", background: "var(--surface)" }}>
+                <button
+                  type="button"
+                  onClick={() => setMinute((m) => Math.max(0, m - 1))}
+                  className="flex items-center justify-center w-8 h-8 flex-shrink-0 transition-colors hover:opacity-70"
+                  style={{ color: "var(--text-dim)", borderRight: "1px solid var(--border)" }}
+                >
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+                <span className="flex-1 text-center text-sm font-mono select-none" style={{ color: "var(--text)" }}>
+                  {String(minute).padStart(2, "0")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMinute((m) => Math.min(59, m + 1))}
+                  className="flex items-center justify-center w-8 h-8 flex-shrink-0 transition-colors hover:opacity-70"
+                  style={{ color: "var(--text-dim)", borderLeft: "1px solid var(--border)" }}
+                >
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
             {type === "weekly" && (
               <div className="flex-1">

@@ -33,6 +33,7 @@ export default function Sidebar() {
         background: "var(--surface)",
         borderRight: "1px solid var(--border-subtle)",
       }}
+      suppressHydrationWarning
     >
       {/* Logo */}
       <Link
@@ -40,12 +41,13 @@ export default function Sidebar() {
         className="w-10 h-10 rounded-xl flex items-center justify-center mb-6 transition-all"
         style={{ background: "var(--primary)" }}
         title="Codeess Home"
+        suppressHydrationWarning
       >
-        <Blocks className="w-5 h-5 text-white" />
+        <Blocks className="w-5 h-5 text-white" suppressHydrationWarning />
       </Link>
 
       {/* Divider */}
-      <div className="w-8 h-px mb-4" style={{ background: "var(--border-subtle)" }} />
+      <div className="w-8 h-px mb-4" style={{ background: "var(--border-subtle)" }} suppressHydrationWarning />
 
       {/* Nav items */}
       <nav className="flex flex-col items-center gap-1 flex-1">
@@ -61,8 +63,9 @@ export default function Sidebar() {
                 background: active ? "rgba(99,102,241,0.15)" : "transparent",
                 color: active ? "var(--primary)" : "var(--text-dim)",
               }}
+              suppressHydrationWarning
             >
-              <item.icon className="w-5 h-5" />
+              <item.icon className="w-5 h-5" suppressHydrationWarning />
               {/* Tooltip */}
               <span
                 className="absolute left-14 text-xs px-2 py-1 rounded-md pointer-events-none whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity"
@@ -73,6 +76,7 @@ export default function Sidebar() {
                   boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
                   zIndex: 100,
                 }}
+                suppressHydrationWarning
               >
                 {item.label}
               </span>
@@ -95,8 +99,9 @@ export default function Sidebar() {
                 background: active ? "rgba(99,102,241,0.15)" : "transparent",
                 color: active ? "var(--primary)" : "var(--text-dim)",
               }}
+              suppressHydrationWarning
             >
-              <item.icon className="w-5 h-5" />
+              <item.icon className="w-5 h-5" suppressHydrationWarning />
               <span
                 className="absolute left-14 text-xs px-2 py-1 rounded-md pointer-events-none whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity"
                 style={{
@@ -106,6 +111,7 @@ export default function Sidebar() {
                   boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
                   zIndex: 100,
                 }}
+                suppressHydrationWarning
               >
                 {item.label}
               </span>

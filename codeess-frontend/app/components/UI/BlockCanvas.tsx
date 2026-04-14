@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import BlockNode, { BlockData, BlockType } from "./BlockNode";
 import BlockPalette from "./BlockPalette";
 import PropertiesPanel from "./PropertiesPanel";
@@ -88,6 +88,8 @@ const DEFAULT_FIELDS: Record<BlockType, Record<string, string>> = {
   csv_parse: { source: "csv_str", result: "rows" },
   http_get: { url: "https://api.example.com", result: "response" },
   http_post: { url: "https://api.example.com", body: "{}", result: "response" },
+  break: {},
+  continue: {},
 };
 
 // ─── Tree mutation utilities ──────────────────────────────────────────────────
@@ -254,6 +256,17 @@ export default function BlockCanvas({ blocks: propBlocks, onBlocksChange, errorB
     setBlocks((prev) => deleteBlockById(prev, id));
     if (selectedId === id) setSelectedId(undefined);
   }, [setBlocks, selectedId]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Delete" && e.key !== "Backspace") return;
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement).isContentEditable) return;
+      if (selectedId) handleDelete(selectedId);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedId, handleDelete]);
 
   const handleToggleCollapse = useCallback((id: string) => {
     setBlocks((prev) => toggleCollapseById(prev, id));

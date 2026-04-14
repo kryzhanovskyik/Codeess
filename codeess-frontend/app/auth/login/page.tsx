@@ -8,7 +8,7 @@ import { Loader2, AlertCircle } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,10 +18,10 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      await login(email, password);
+      await login(identifier, password);
       router.push("/projects");
     } catch {
-      setError("Invalid email or password. Please try again.");
+      setError("Invalid email/username or password. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -29,12 +29,12 @@ export default function LoginPage() {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-4"
+      className="min-h-screen flex items-center justify-center px-4 py-8"
       style={{ background: "var(--bg)" }}
       suppressHydrationWarning
     >
       <div
-        className="w-full max-w-sm p-8 rounded-2xl"
+        className="w-full max-w-sm p-6 sm:p-8 rounded-2xl"
         style={{
           background: "var(--surface)",
           border: "1px solid var(--border)",
@@ -78,20 +78,21 @@ export default function LoginPage() {
               className="block text-sm font-medium mb-1.5"
               style={{ color: "var(--text-muted)" }}
             >
-              Email
+              Email or username
             </label>
             <input
-              type="email"
-              autoComplete="email"
+              type="text"
+              autoComplete="username"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="w-full px-3 py-2.5 rounded-lg text-sm outline-none transition-all"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="you@example.com or coolcoder"
+              className="w-full px-3 py-2.5 rounded-lg text-base outline-none transition-all"
               style={{
                 background: "var(--surface-elevated)",
                 border: "1px solid var(--border)",
                 color: "var(--text)",
+                fontSize: "16px",
               }}
             />
           </div>
@@ -110,11 +111,12 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-3 py-2.5 rounded-lg text-sm outline-none transition-all"
+              className="w-full px-3 py-2.5 rounded-lg text-base outline-none transition-all"
               style={{
                 background: "var(--surface-elevated)",
                 border: "1px solid var(--border)",
                 color: "var(--text)",
+                fontSize: "16px",
               }}
             />
           </div>

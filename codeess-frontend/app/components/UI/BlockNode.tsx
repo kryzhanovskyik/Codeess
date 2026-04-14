@@ -42,7 +42,9 @@ export type BlockType =
   | "json_stringify"
   | "csv_parse"
   | "http_get"
-  | "http_post";
+  | "http_post"
+  | "break"
+  | "continue";
 
 export interface BlockData {
   id: string;
@@ -426,6 +428,20 @@ const BLOCK_META: Record<string, {
         <span style={{ color: "#22c55e" }}>POST </span>
         <span style={{ color: "#06b6d4" }}>{f.url || "https://api.example.com"}</span>
       </span>
+    ),
+  },
+  break: {
+    color: "#ef4444", bg: "rgba(239,68,68,0.06)", border: "rgba(239,68,68,0.2)",
+    icon: X, label: "Break",
+    renderContent: () => (
+      <span style={{ color: "#ef4444" }}>break</span>
+    ),
+  },
+  continue: {
+    color: "#10b981", bg: "rgba(16,185,129,0.06)", border: "rgba(16,185,129,0.2)",
+    icon: Repeat2, label: "Continue",
+    renderContent: () => (
+      <span style={{ color: "#10b981" }}>continue</span>
     ),
   },
 };

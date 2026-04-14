@@ -19,11 +19,10 @@ async def create_schedule(
     db: DBDep,
     user_id: UserIdDep,
 ) -> ScheduledRunReadSchema:
-    async with db.session() as session:
-        svc = ScheduledRunService(session)
-        obj = await svc.create(user_id, data)
-        await session.commit()
-        return ScheduledRunReadSchema.model_validate(obj)
+    svc = ScheduledRunService(db.session)
+    obj = await svc.create(user_id, data)
+    await db.commit()
+    return ScheduledRunReadSchema.model_validate(obj)
 
 
 @router.get("/module/{module_id}")
@@ -32,10 +31,9 @@ async def list_schedules_for_module(
     db: DBDep,
     user_id: UserIdDep,
 ) -> list[ScheduledRunReadSchema]:
-    async with db.session() as session:
-        svc = ScheduledRunService(session)
-        objs = await svc.list_for_module(user_id, module_id)
-        return [ScheduledRunReadSchema.model_validate(o) for o in objs]
+    svc = ScheduledRunService(db.session)
+    objs = await svc.list_for_module(user_id, module_id)
+    return [ScheduledRunReadSchema.model_validate(o) for o in objs]
 
 
 @router.patch("/{schedule_id}")
@@ -45,13 +43,12 @@ async def patch_schedule(
     db: DBDep,
     user_id: UserIdDep,
 ) -> ScheduledRunReadSchema:
-    async with db.session() as session:
-        svc = ScheduledRunService(session)
-        obj = await svc.patch(user_id, schedule_id, data)
-        if obj is None:
-            raise HTTPException(status_code=404, detail="Schedule not found")
-        await session.commit()
-        return ScheduledRunReadSchema.model_validate(obj)
+    svc = ScheduledRunService(db.session)
+    obj = await svc.patch(user_id, schedule_id, data)
+    if obj is None:
+        raise HTTPException(status_code=404, detail="Schedule not found")
+    await db.commit()
+    return ScheduledRunReadSchema.model_validate(obj)
 
 
 @router.delete("/{schedule_id}", status_code=204)
@@ -60,9 +57,8 @@ async def delete_schedule(
     db: DBDep,
     user_id: UserIdDep,
 ) -> None:
-    async with db.session() as session:
-        svc = ScheduledRunService(session)
-        deleted = await svc.delete(user_id, schedule_id)
-        if not deleted:
-            raise HTTPException(status_code=404, detail="Schedule not found")
-        await session.commit()
+    svc = ScheduledRunService(db.session)
+    deleted = await svc.delete(user_id, schedule_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Schedule not found")
+    await db.commit()

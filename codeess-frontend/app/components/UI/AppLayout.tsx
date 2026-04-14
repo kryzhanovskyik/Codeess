@@ -7,9 +7,9 @@ interface AppLayoutProps {
 
 export default function AppLayout({ children }: AppLayoutProps) {
   return (
-    <div className="flex min-h-screen" style={{ background: "var(--bg)" }}>
+    <div className="flex min-h-screen" style={{ background: "var(--bg)" }} suppressHydrationWarning>
       <Sidebar />
-      <div className="flex-1" style={{ marginLeft: "var(--sidebar-width)" }}>
+      <div className="flex-1" style={{ marginLeft: "var(--sidebar-width)" }} suppressHydrationWarning>
         {children}
       </div>
     </div>

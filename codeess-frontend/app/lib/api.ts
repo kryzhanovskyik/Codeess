@@ -49,10 +49,10 @@ async function request<T>(
 
 // ─── Auth ──────────────────────────────────────────────────────────────────────
 
-export async function login(email: string, password: string): Promise<{ access_token: string }> {
-  return request("/auth/login", {
+export async function login(identifier: string, password: string): Promise<void> {
+  await request("/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ identifier, password }),
   });
 }
 
@@ -153,6 +153,10 @@ export async function deleteModule(moduleId: string): Promise<void> {
 }
 
 // ─── Runs ─────────────────────────────────────────────────────────────────────
+
+export async function listRuns(moduleId: string): Promise<RunReadSchema[]> {
+  return request(`/modules/${moduleId}/runs`);
+}
 
 export async function createRun(
   moduleId: string,

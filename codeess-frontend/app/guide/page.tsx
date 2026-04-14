@@ -557,14 +557,14 @@ const SECTION_CONTENT: Record<string, () => React.ReactElement> = {
 
 export default function GuidePage() {
   const [active, setActive] = useState("intro");
-  const Content = SECTION_CONTENT[active];
+  const Content = SECTION_CONTENT[active];;
 
   return (
     <AppLayout>
       <div className="flex min-h-screen" style={{ background: "var(--bg)" }}>
-        {/* Left nav */}
+        {/* Left nav — hidden on mobile, shown sm+ */}
         <div
-          className="w-52 shrink-0 sticky top-0 h-screen overflow-y-auto py-8 px-3"
+          className="hidden sm:flex w-52 shrink-0 sticky top-0 h-screen overflow-y-auto py-8 px-3 flex-col"
           style={{ background: "var(--surface)", borderRight: "1px solid var(--border-subtle)" }}
         >
           <div className="flex items-center gap-2 px-2 mb-5">
@@ -595,8 +595,28 @@ export default function GuidePage() {
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="max-w-2xl mx-auto px-8 py-10">
+        <div className="flex-1 min-w-0 overflow-y-auto">
+          {/* Mobile section picker */}
+          <div
+            className="sm:hidden sticky top-0 z-10 px-4 py-3 border-b"
+            style={{ background: "var(--surface)", borderColor: "var(--border-subtle)" }}
+          >
+            <select
+              value={active}
+              onChange={(e) => setActive(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg text-sm outline-none"
+              style={{
+                background: "var(--surface-elevated)",
+                border: "1px solid var(--border)",
+                color: "var(--text)",
+              }}
+            >
+              {SECTIONS.map((s) => (
+                <option key={s.id} value={s.id}>{s.label}</option>
+              ))}
+            </select>
+          </div>
+          <div className="max-w-2xl mx-auto px-4 sm:px-8 py-6 sm:py-10">
             <Content />
           </div>
         </div>

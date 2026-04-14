@@ -761,6 +761,14 @@ function blockToStatements(block: BlockData): ASTStatement[] {
       return [{ type: "http_post", url: parseValueToExpr(`"${f.url || "https://api.example.com"}"`), body: parseValueToExpr(f.body || "data"), result: f.result || "response", _meta: meta(block) }];
     }
 
+    case "break": {
+      return [{ type: "break", _meta: meta(block) }];
+    }
+
+    case "continue": {
+      return [{ type: "continue", _meta: meta(block) }];
+    }
+
     // ── Fallback ──────────────────────────────────────────────────────────────
     default:
       return [];

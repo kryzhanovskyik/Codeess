@@ -49,12 +49,12 @@ export default function ProjectsPage() {
       <div className="min-h-screen" style={{ background: "var(--bg)" }}>
         {/* Page header */}
         <div
-          className="px-8 py-6 border-b"
+          className="px-4 sm:px-8 py-5 sm:py-6 border-b"
           style={{ borderColor: "var(--border-subtle)", background: "var(--surface)" }}
         >
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl font-bold" style={{ color: "var(--text)" }}>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold truncate" style={{ color: "var(--text)" }}>
                 Projects
               </h1>
               <p className="text-sm mt-0.5" style={{ color: "var(--text-muted)" }}>
@@ -106,7 +106,7 @@ export default function ProjectsPage() {
         </div>
 
         {/* Content */}
-        <div className="p-8">
+        <div className="p-4 sm:p-8">
           {loading ? (
             <div className="flex items-center justify-center py-32">
               <Loader2 className="w-6 h-6 animate-spin" style={{ color: "var(--text-dim)" }} />

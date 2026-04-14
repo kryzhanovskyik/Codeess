@@ -16,6 +16,9 @@ class UserCreateSchema(BaseModel):
     hashed_password: str
     username: str
 
+class UserLoginRequestSchema(BaseModel):
+    email: EmailStr
+    password: str
 
 class UserReadSchema(BaseModel):
     id: UUID

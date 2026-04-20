@@ -1,10 +1,11 @@
 from fastapi import APIRouter, HTTPException, Response
 
 from src.cache import cache
+from src.config import settings
 from src.repositories.mappers.mappers import UserDataMapper
 from src.services.auth import AuthService
 from src.api.dependencies import DBDep, UserIdDep
-from src.schemas.users import UserCreateSchema, UserCreateRequestSchema
+from src.schemas.users import UserCreateSchema, UserCreateRequestSchema, UserLoginSchema
 from src.exceptions import UserAlreadyExistsException
 
 
@@ -30,26 +31,31 @@ async def register_user(db: DBDep, data: UserCreateRequestSchema):
 @router.post("/login")
 async def login_user(
     db: DBDep,
-    data: UserCreateRequestSchema,
+    data: UserLoginSchema,
     response: Response,
 ):
-    user = await db.users.get_user_with_hashed_password(email=data.email)
+    user = await db.users.get_user_by_identifier(identifier=data.identifier)
     if not user or not AuthService().verify_password(data.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     access_token = AuthService().create_access_token({"user_id": str(user.id)})
     response.set_cookie(
         "access_token", access_token,
-        httponly=True, secure=True, samesite="lax",
+        httponly=True, secure=settings.COOKIE_SECURE, samesite="lax",
     )
-    return {"access_token": access_token}
+    return {"status": "success"}
 
 
 @router.post("/logout")
 async def logout(
     response: Response,
 ):
-    response.delete_cookie("access_token")
+    response.delete_cookie(
+        "access_token",
+        httponly=True,
+        secure=settings.COOKIE_SECURE,
+        samesite="lax",
+    )
     return {
         "status": "success",
         "detail": "Logged out successfully",

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from uuid import UUID
 
@@ -8,8 +8,8 @@ from src.schemas.modules import ModuleReadSchema
 
 
 class ProjectCreateRequestSchema(BaseModel):
-    title: str
-    description: str | None
+    title: str = Field(min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=500)
 
 class ProjectCreateSchema(ProjectCreateRequestSchema):
     user_id: UUID
@@ -25,5 +25,5 @@ class ProjectReadSchema(ProjectCreateSchema):
 
 
 class ProjectPatchSchema(BaseModel):
-    title: str | None = None
-    description: str | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=500)

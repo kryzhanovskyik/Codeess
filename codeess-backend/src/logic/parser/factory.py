@@ -10,11 +10,12 @@ from src.logic.ast.expressions import (
 from src.logic.ast.statements import (
     Assign, Print,
     If, Block, TryExcept, ExceptHandler,
-    While, Repeat,
+    While, Repeat, ForRange, ForEach,
     Break, Continue,
     Return, Raise,
     ExprStatement, ClassDef, FunctionDef,
-    Import,
+    Import, ImportModule,
+    JsonParse, JsonStringify, CsvParse, HttpGet, HttpPost,
 )
 from src.logic.ast.base import Expression, Statement
 
@@ -107,6 +108,12 @@ def build_expression(data) -> Expression:
 
 
 def build_statement(data) -> Statement:
+    stmt = _build_statement_inner(data)
+    _attach_block_id(stmt, data)
+    return stmt
+
+
+def _build_statement_inner(data) -> Statement:
     node_type = data["type"]
 
     if node_type == "assign":
@@ -128,7 +135,24 @@ def build_statement(data) -> Statement:
             build_expression(data["condition"]),
             build_block(data["body"])
         )
-    
+
+    if node_type == "for_range":
+        # {"type": "for_range", "var": "i", "start": <expr>, "end": <expr>, "body": <block>}
+        return ForRange(
+            data["var"],
+            build_expression(data["start"]),
+            build_expression(data["end"]),
+            build_block(data["body"])
+        )
+
+    if node_type == "for_each":
+        # {"type": "for_each", "var": "item", "iterable": <expr>, "body": <block>}
+        return ForEach(
+            data["var"],
+            build_expression(data["iterable"]),
+            build_block(data["body"])
+        )
+
     if node_type == "repeat":
         return Repeat(
             build_expression(data["times"]),
@@ -180,7 +204,37 @@ def build_statement(data) -> Statement:
     if node_type == "import":
         return Import(data["module"], data.get("as"))
 
+    if node_type == "import_module":
+        names = data.get("names", [])
+        if isinstance(names, str):
+            # Defensive: handle comma-separated string if serialised that way
+            names = [n.strip() for n in names.split(",") if n.strip()]
+        return ImportModule(data["module"], names, as_name=data.get("as"))
+
+    if node_type == "json_parse":
+        return JsonParse(build_expression(data["source"]), data["result"])
+
+    if node_type == "json_stringify":
+        return JsonStringify(build_expression(data["value"]), data["result"])
+
+    if node_type == "csv_parse":
+        return CsvParse(build_expression(data["source"]), data["result"])
+
+    if node_type == "http_get":
+        return HttpGet(build_expression(data["url"]), data["result"])
+
+    if node_type == "http_post":
+        return HttpPost(build_expression(data["url"]), build_expression(data["body"]), data["result"])
+
     raise ValueError(f"Unknown statement type: {node_type}")
+
+
+def _attach_block_id(stmt: Statement, data: dict) -> Statement:
+    """Copy blockId from _meta onto the statement so errors can reference it."""
+    meta = data.get("_meta")
+    if meta and isinstance(meta, dict):
+        stmt.block_id = meta.get("blockId")
+    return stmt
 
 
 def build_block(data) -> Block:

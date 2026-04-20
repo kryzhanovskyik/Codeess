@@ -11,6 +11,14 @@ from src.services.runs import RunsService
 router = APIRouter(prefix="", tags=["Runs"])
 
 
+@router.get("/modules/{module_id}/runs")
+async def list_runs(
+    db: DBDep,
+    module: ValidModuleDep,
+):
+    return await RunsService(db).get_runs_by_module_id(module_id=module.id)
+
+
 @router.get("/modules/{module_id}/runs/{run_id}")
 async def get_run(
     db: DBDep,

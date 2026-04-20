@@ -1,5 +1,12 @@
 from src.logic.ast.base import Statement, Expression
 from src.logic.ast.exceptions import BreakSignal, ContinueSignal, ReturnSignal
+import re as _re
+
+_SAFE_URL_RE = _re.compile(r'^https?://', _re.I)
+_PRIVATE_URL_RE = _re.compile(
+    r'^https?://(localhost|127\.|0\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)',
+    _re.I,
+)
 
 
 class Assign(Statement):
@@ -8,7 +15,16 @@ class Assign(Statement):
         self.value = value
 
     def execute(self, runtime):
-        runtime.set(self.name, self.value.eval(runtime))
+        val = self.value.eval(runtime)
+        if '.' in self.name:
+            obj_name, attr = self.name.split('.', 1)
+            obj = runtime.get(obj_name)
+            if hasattr(obj, 'set_attr'):
+                obj.set_attr(attr, val)
+            else:
+                setattr(obj, attr, val)
+        else:
+            runtime.set(self.name, val)
 
 class Print(Statement):
     def __init__(self, value: Expression):
@@ -25,7 +41,14 @@ class Block(Statement):
         runtime.push_scope()
         try:
             for stmt in self.body:
-                stmt.execute(runtime)
+                try:
+                    stmt.execute(runtime)
+                except (BreakSignal, ContinueSignal, ReturnSignal):
+                    raise
+                except Exception as e:
+                    if not hasattr(e, 'block_id'):
+                        e.block_id = getattr(stmt, 'block_id', None)
+                    raise
         finally:
             runtime.pop_scope()
 
@@ -226,6 +249,69 @@ class ExprStatement(Statement):
         self.expr.eval(runtime)
 
 
+class ForRange(Statement):
+    """Implements `for <var> in range(<start>, <end>):` iteration.
+    
+    This is the idiomatic Python counted loop. The loop variable is scoped
+    to each iteration and increments from start (inclusive) to end (exclusive).
+    Protected against infinite loops by the While guard (max 10k iterations).
+    
+    AST JSON form:
+      {"type": "for_range", "var": "i", "start": <expr>, "end": <expr>, "body": <block>}
+    """
+    def __init__(self, var_name: str, start, end, body):
+        self.var_name = var_name
+        self.start = start
+        self.end = end
+        self.body = body
+
+    def execute(self, runtime):
+        start = int(self.start.eval(runtime))
+        end = int(self.end.eval(runtime))
+        for i in range(start, end):
+            runtime.push_scope()
+            try:
+                runtime.set(self.var_name, i)
+                try:
+                    self.body.execute(runtime)
+                except BreakSignal:
+                    break
+                except ContinueSignal:
+                    continue
+            finally:
+                runtime.pop_scope()
+
+
+class ForEach(Statement):
+    """Implements `for <var> in <iterable>:` iteration.
+    
+    Used to iterate over any iterable value (list, string, dict keys, range, etc.).
+    The loop variable is scoped to each iteration block.
+    
+    AST JSON form:
+      {"type": "for_each", "var": "item", "iterable": <expr>, "body": <block>}
+    """
+    def __init__(self, var_name: str, iterable, body):
+        self.var_name = var_name
+        self.iterable = iterable
+        self.body = body
+
+    def execute(self, runtime):
+        items = self.iterable.eval(runtime)
+        for item in items:
+            runtime.push_scope()
+            try:
+                runtime.set(self.var_name, item)
+                try:
+                    self.body.execute(runtime)
+                except BreakSignal:
+                    break
+                except ContinueSignal:
+                    continue
+            finally:
+                runtime.pop_scope()
+
+
 class BoundMethod:
     """Wraps a FunctionDef method bound to a specific Instance."""
     def __init__(self, method, instance):
@@ -267,6 +353,123 @@ class Import(Statement):
         self.as_name = as_name or module_name
 
     def execute(self, runtime):
-        # Placeholder: actual loading logic will be in runtime or a loader
         module = runtime.import_module(self.module_name)
         runtime.set(self.as_name, module)
+
+
+class ImportModule(Statement):
+    """Import names from another module in the same Codeess project.
+
+    Supports:
+        from <module> import foo, bar as b   (names is non-empty, each may be "name as alias")
+        import <module> as alias             (names is empty, as_name is set)
+        import <module>                      (names empty, no alias)
+    """
+
+    def __init__(self, module: str, names: list[str], as_name: str | None = None):
+        self.module = module
+        self.names = names  # empty list = import whole module
+        self.as_name = as_name  # whole-module alias
+
+    def execute(self, runtime):
+        exports = runtime.import_project_module(self.module)
+        if self.names:
+            for entry in self.names:
+                if " as " in entry:
+                    name, alias = entry.split(" as ", 1)
+                    name = name.strip()
+                    alias = alias.strip()
+                else:
+                    name = entry.strip()
+                    alias = name
+                if name not in exports:
+                    raise NameError(
+                f"Cannot import name '{name}' from module '{self.module}'"
+                    )
+                runtime.set(alias, exports[name])
+        else:
+            # whole-module import
+            target_name = self.as_name or self.module
+            runtime.set(target_name, exports)
+
+# ─── Data Blocks ─────────────────────────────────────────────────────────────
+
+class JsonParse(Statement):
+    """Parses a JSON string into a Python object.  result = json.loads(source)"""
+    def __init__(self, source, result_var: str):
+        self.source = source
+        self.result_var = result_var
+
+    def execute(self, runtime):
+        import json as _json
+        raw = self.source.eval(runtime)
+        runtime.set(self.result_var, _json.loads(str(raw)))
+
+
+class JsonStringify(Statement):
+    """Serialises a Python value to a JSON string.  result = json.dumps(value)"""
+    def __init__(self, value, result_var: str):
+        self.value = value
+        self.result_var = result_var
+
+    def execute(self, runtime):
+        import json as _json
+        runtime.set(self.result_var, _json.dumps(self.value.eval(runtime)))
+
+
+class CsvParse(Statement):
+    """Parses a CSV string into a list of dicts.  result = list(csv.DictReader(...))"""
+    def __init__(self, source, result_var: str):
+        self.source = source
+        self.result_var = result_var
+
+    def execute(self, runtime):
+        import csv as _csv
+        import io as _io
+        raw = str(self.source.eval(runtime))
+        rows = list(_csv.DictReader(_io.StringIO(raw)))
+        runtime.set(self.result_var, rows)
+
+
+class HttpGet(Statement):
+    """Fires an HTTP GET and stores the parsed JSON response.  result = requests.get(url).json()"""
+    def __init__(self, url_expr, result_var: str):
+        self.url_expr = url_expr
+        self.result_var = result_var
+
+    def execute(self, runtime):
+        import requests as _requests
+        url = str(self.url_expr.eval(runtime))
+        if not _SAFE_URL_RE.match(url):
+            raise ValueError("URL must start with http:// or https://")
+        if _PRIVATE_URL_RE.match(url):
+            raise ValueError("Requests to private/internal addresses are not allowed")
+        resp = _requests.get(url, timeout=10)
+        resp.raise_for_status()
+        try:
+            runtime.set(self.result_var, resp.json())
+        except Exception:
+            runtime.set(self.result_var, resp.text)
+
+
+class HttpPost(Statement):
+    """Fires an HTTP POST with a JSON body.  result = requests.post(url, json=body).json()"""
+    def __init__(self, url_expr, body_expr, result_var: str):
+        self.url_expr = url_expr
+        self.body_expr = body_expr
+        self.result_var = result_var
+
+    def execute(self, runtime):
+        import requests as _requests
+        url = str(self.url_expr.eval(runtime))
+        if not _SAFE_URL_RE.match(url):
+            raise ValueError("URL must start with http:// or https://")
+        if _PRIVATE_URL_RE.match(url):
+            raise ValueError("Requests to private/internal addresses are not allowed")
+        body = self.body_expr.eval(runtime)
+        resp = _requests.post(url, json=body, timeout=10)
+        resp.raise_for_status()
+        try:
+            runtime.set(self.result_var, resp.json())
+        except Exception:
+            runtime.set(self.result_var, resp.text)

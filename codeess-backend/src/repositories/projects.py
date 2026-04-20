@@ -32,3 +32,12 @@ class ProjectsRepository(BaseRepository):
         )
         result = await self.session.execute(query)
         return result.scalars().unique().one_or_none()
+
+    async def delete(self, **filter_by) -> None:
+        query = select(ProjectModel).filter_by(**filter_by)
+        result = await self.session.execute(query)
+        project = result.scalars().one_or_none()
+        if project is None:
+            from src.exceptions import ObjectNotFoundException
+            raise ObjectNotFoundException
+        await self.session.delete(project)

@@ -17,6 +17,7 @@ export default function ProjectsPage() {
   const [renamingProject, setRenamingProject] = useState<ProjectReadSchema | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = () => {
     setLoading(true);
@@ -37,9 +38,14 @@ export default function ProjectsPage() {
 
   async function handleDeleteProject() {
     if (!deletingProjectId) return;
-    await deleteProject(deletingProjectId);
-    setDeletingProjectId(null);
-    load();
+    setDeleteError(null);
+    try {
+      await deleteProject(deletingProjectId);
+      setDeletingProjectId(null);
+      load();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Failed to delete project");
+    }
   }
 
   const filtered = fuzzyFilter(projects, search, (p) => p.title);
@@ -217,12 +223,17 @@ export default function ProjectsPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-base font-semibold mb-2" style={{ color: "var(--text)" }}>Delete Project</h2>
-            <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>
+            <p className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>
               This will permanently delete the project and all its modules. This action cannot be undone.
             </p>
+            {deleteError && (
+              <p className="text-xs mb-4 px-3 py-2 rounded-lg" style={{ background: "rgba(244,63,94,0.1)", color: "#f43f5e", border: "1px solid rgba(244,63,94,0.2)" }}>
+                {deleteError}
+              </p>
+            )}
             <div className="flex gap-2 justify-end">
               <button
-                onClick={() => setDeletingProjectId(null)}
+                onClick={() => { setDeletingProjectId(null); setDeleteError(null); }}
                 className="px-4 py-2 rounded-lg text-sm"
                 style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-muted)" }}
               >

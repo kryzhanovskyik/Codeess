@@ -45,6 +45,6 @@ class Settings(BaseSettings):
         """True only in PROD so that httponly cookies work over plain HTTP in local/dev/mobile."""
         return self.MODE == "PROD"
 
-    model_config = SettingsConfigDict(env_file=LOCAL_ENV_PATH)
+    # model_config = SettingsConfigDict(env_file=LOCAL_ENV_PATH)
 
 settings = Settings()

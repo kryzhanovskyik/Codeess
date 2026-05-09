@@ -16,10 +16,14 @@ class Runtime:
         inputs: list[str] | None = None,
         project_modules: dict[str, dict] | None = None,
         _loading: set[str] | None = None,
+        max_steps: int = 1_000_000,
     ):
         self.scopes: list[dict[str, object]] = [{}]
         self.output: list[str] = []
         self._inputs: list[str] = list(inputs) if inputs else []
+        self._input_exhausted: bool = False
+        self._steps_executed: int = 0
+        self._max_steps: int = max_steps
         self.builtins = {
             "len": len,
             "range": range,
@@ -56,6 +60,7 @@ class Runtime:
             value = self._inputs.pop(0)
             self.output.append(str(value))
             return value
+        self._input_exhausted = True
         return ""
 
     def import_project_module(self, module_name: str) -> dict:

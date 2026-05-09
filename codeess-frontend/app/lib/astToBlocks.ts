@@ -44,6 +44,8 @@ export function exprToString(expr: ASTExpression): string {
       return expr.operands.map(exprToString).join(" * ");
     case "divide":
       return expr.operands.map(exprToString).join(" / ");
+    case "modulo":
+      return expr.operands.map(exprToString).join(" % ");
     case "and":
       return expr.operands.map(exprToString).join(" and ");
     case "or":
@@ -63,6 +65,9 @@ export function exprToString(expr: ASTExpression): string {
 
     case "getattr":
       return `${exprToString(expr.object)}.${expr.attr}`;
+
+    case "index":
+      return `${exprToString(expr.object)}[${exprToString(expr.index)}]`;
 
     case "setattr":
       return `${exprToString(expr.object)}.${expr.attr} = ${exprToString(expr.value)}`;

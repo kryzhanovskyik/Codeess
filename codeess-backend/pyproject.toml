@@ -5,7 +5,6 @@ description = ""
 authors = [
     {name = "kryzhanovskyik",email = "kryzhanovskyikyrylo5@gmail.com"}
 ]
-readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "sqlalchemy (>=2.0.48,<3.0.0)",

@@ -8,13 +8,30 @@ _PRIVATE_URL_RE = _re.compile(
     _re.I,
 )
 
+class StatementBase(Statement):
+    def _step(self, runtime):
+        if hasattr(runtime, '_steps_executed'):
+            runtime._steps_executed += 1
+            if runtime._steps_executed > getattr(runtime, '_max_steps', 1_000_000):
+                raise RuntimeError("Global step limit exceeded (possible infinite or too deep loop)")
+from src.logic.ast.base import Statement, Expression
+from src.logic.ast.exceptions import BreakSignal, ContinueSignal, ReturnSignal
+import re as _re
 
-class Assign(Statement):
+_SAFE_URL_RE = _re.compile(r'^https?://', _re.I)
+_PRIVATE_URL_RE = _re.compile(
+    r'^https?://(localhost|127\.|0\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)',
+    _re.I,
+)
+
+
+class Assign(StatementBase):
     def __init__(self, name: str, value: Expression):
         self.name = name
         self.value = value
 
     def execute(self, runtime):
+        self._step(runtime)
         val = self.value.eval(runtime)
         if '.' in self.name:
             obj_name, attr = self.name.split('.', 1)
@@ -26,18 +43,20 @@ class Assign(Statement):
         else:
             runtime.set(self.name, val)
 
-class Print(Statement):
+class Print(StatementBase):
     def __init__(self, value: Expression):
         self.value = value
 
     def execute(self, runtime):
+        self._step(runtime)
         runtime.output.append(str(self.value.eval(runtime)))
 
-class Block(Statement):
+class Block(StatementBase):
     def __init__(self, body):
         self.body = body
 
     def execute(self, runtime):
+        self._step(runtime)
         runtime.push_scope()
         try:
             for stmt in self.body:
@@ -52,41 +71,56 @@ class Block(Statement):
         finally:
             runtime.pop_scope()
 
-class If(Statement):
+class If(StatementBase):
     def __init__(self, branches, else_block=None):
         self.branches = branches
         self.else_block = else_block
 
     def execute(self, runtime):
+        self._step(runtime)
         for cond, block in self.branches:
             if cond.eval(runtime):
                 block.execute(runtime)
                 return
-            
         if self.else_block:
             self.else_block.execute(runtime)
 
 
-class Break(Statement):
+class Break(StatementBase):
     def execute(self, runtime):
+        self._step(runtime)
         raise BreakSignal()
     
-class Continue(Statement):
+class Continue(StatementBase):
     def execute(self, runtime):
+        self._step(runtime)
         raise ContinueSignal()
 
 
-class While(Statement):
-    def __init__(self, condition, body, max_iter=10_000):
-        self.condition = condition
-        self.body = body
-        self.max_iter = max_iter
+# --- Expression Statement ---
+class ExprStatement(StatementBase):
+    def __init__(self, expr):
+        self.expr = expr
 
     def execute(self, runtime):
+        self._step(runtime)
+        self.expr.eval(runtime)
+
+
+class While(StatementBase):
+    def __init__(self, condition, body, max_iter=None):
+        self.condition = condition
+        self.body = body
+        self.max_iter = max_iter if max_iter is not None else 10_000
+
+    def execute(self, runtime):
+        self._step(runtime)
         count = 0
         while self.condition.eval(runtime):
+            if getattr(runtime, '_input_exhausted', False):
+                break
             if count >= self.max_iter:
-                raise RuntimeError("Infinite loop protection")
+                raise RuntimeError(f"Infinite loop protection: exceeded {self.max_iter} iterations")
             runtime.push_scope()
             try:
                 try:
@@ -241,34 +275,26 @@ class ClassDef(Statement):
         return instance
 
 
-class ExprStatement(Statement):
-    def __init__(self, expr):
-        self.expr = expr
-        
-    def execute(self, runtime):
-        self.expr.eval(runtime)
-
-
-class ForRange(Statement):
-    """Implements `for <var> in range(<start>, <end>):` iteration.
-    
-    This is the idiomatic Python counted loop. The loop variable is scoped
-    to each iteration and increments from start (inclusive) to end (exclusive).
-    Protected against infinite loops by the While guard (max 10k iterations).
-    
-    AST JSON form:
-      {"type": "for_range", "var": "i", "start": <expr>, "end": <expr>, "body": <block>}
+class ForRange(StatementBase):
     """
-    def __init__(self, var_name: str, start, end, body):
+    for i in range(start, end):
+    { ... }
+    """
+    def __init__(self, var_name: str, start, end, body, max_iter=None):
         self.var_name = var_name
         self.start = start
         self.end = end
         self.body = body
+        self.max_iter = max_iter if max_iter is not None else 10_000
 
     def execute(self, runtime):
+        self._step(runtime)
         start = int(self.start.eval(runtime))
         end = int(self.end.eval(runtime))
+        count = 0
         for i in range(start, end):
+            if count >= self.max_iter:
+                raise RuntimeError(f"Infinite loop protection in for-range: exceeded {self.max_iter} iterations")
             runtime.push_scope()
             try:
                 runtime.set(self.var_name, i)
@@ -280,6 +306,7 @@ class ForRange(Statement):
                     continue
             finally:
                 runtime.pop_scope()
+            count += 1
 
 
 class ForEach(Statement):

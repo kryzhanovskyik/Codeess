@@ -74,7 +74,7 @@ import type {
 
 /**
  * Splits a comma-separated argument string into individual argument strings,
- * respecting nested parentheses (so "f(a, b), c" → ["f(a, b)", "c"]).
+ * respecting nested parentheses (so "f(a, b), c" -> ["f(a, b)", "c"]).
  */
 function splitArgs(raw: string): string[] {
   const args: string[] = [];
@@ -216,17 +216,33 @@ export function parseValueToExpr(raw: string): ASTExpression {
     }
   }
 
-  // ── Multiplication / Division ──────────────────────────────────────────────
-  const mulResult = findBinaryOpRight(s, ["*", "/"]);
+  // ── Multiplication / Division / Modulo ────────────────────────────────────
+  const mulResult = findBinaryOpRight(s, ["*", "/", "%"]);
   if (mulResult) {
     const left = s.slice(0, mulResult.idx).trim();
     const right = s.slice(mulResult.idx + 1).trim();
     if (left && right) {
       if (mulResult.op === "*") {
         return { type: "multiply", operands: [parseValueToExpr(left), parseValueToExpr(right)] };
-      } else {
+      } else if (mulResult.op === "/") {
         return { type: "divide", operands: [parseValueToExpr(left), parseValueToExpr(right)] };
+      } else {
+        return { type: "modulo", operands: [parseValueToExpr(left), parseValueToExpr(right)] };
       }
+    }
+  }
+
+  // ── Index access: obj[index] ───────────────────────────────────────────────
+  const indexMatch = s.match(/^(.+)\[([\s\S]+)\]$/);
+  if (indexMatch) {
+    const objectRaw = indexMatch[1].trim();
+    const indexRaw = indexMatch[2].trim();
+    if (objectRaw && indexRaw) {
+      return {
+        type: "index",
+        object: parseValueToExpr(objectRaw),
+        index: parseValueToExpr(indexRaw),
+      };
     }
   }
 
@@ -268,8 +284,11 @@ export function parseValueToExpr(raw: string): ASTExpression {
     }
   }
 
-  // ── Variable reference ─────────────────────────────────────────────────────
+
   if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(s)) {
+    if (s.length <= 20 && (/^[A-Z]/.test(s) || s === s.toUpperCase())) {
+      return { type: "literal", value: s };
+    }
     return { type: "var", name: s };
   }
 
@@ -307,8 +326,8 @@ function parseFString(template: string): ASTExpression {
       if (text) parts.push({ type: "literal", value: text });
     }
     // The expression inside { }
-    const innerExpr = parseValueToExpr(match[1].trim());
-    // Wrap in str() so string concat works for non-string values
+    const exprText = match[1].trim();
+    const innerExpr = parseValueToExpr(exprText);
     parts.push({ type: "call", name: "str", args: [innerExpr] });
     lastIndex = match.index + match[0].length;
   }
@@ -355,8 +374,20 @@ function parseParams(raw: string): string[] {
  * Recursively converts an array of child BlockData objects into an ASTBlock.
  * Container blocks (if, function, class, loops) store their children here.
  */
-function childrenToBlock(children: BlockData[]): ASTBlock {
-  const body = convertBlocks(children);
+function childrenToBlock(children: BlockData[], loopDepth = 0, iterProduct = 1): ASTBlock {
+  const MAX_LOOP_DEPTH = 3;
+  const MAX_TOTAL_ITERS = 10000;
+  const filtered: BlockData[] = [];
+  for (const block of children) {
+    if ((block.type === "for_range" || block.type === "for_list" || block.type === "while_loop") && loopDepth >= MAX_LOOP_DEPTH) {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("codeess:maxLoopDepth", { detail: { block } }));
+      }
+      continue;
+    }
+    filtered.push(block);
+  }
+  const body = convertBlocks(filtered, loopDepth + 1, iterProduct);
   return { type: "block", body };
 }
 
@@ -433,8 +464,8 @@ function meta(block: BlockData): ASTMeta {
  * needed for forward-compatibility with imperative sugar blocks in the future).
  * For most blocks the array has exactly one element.
  */
-function blockGroupToStatements(item: GroupedItem): ASTStatement[] {
-  if (item.kind === "other") return blockToStatements(item.block);
+function blockGroupToStatements(item: GroupedItem, loopDepth = 0, iterProduct = 1): ASTStatement[] {
+  if (item.kind === "other") return blockToStatements(item.block, loopDepth, iterProduct);
 
   // ── if / elif / else group ────────────────────────────────────────────────
   const { ifBlock, elifBlocks, elseBlock } = item;
@@ -442,11 +473,11 @@ function blockGroupToStatements(item: GroupedItem): ASTStatement[] {
   const branches: ASTIf["branches"] = [
     {
       condition: parseCondition(ifBlock.fields.condition ?? "True"),
-      body: childrenToBlock(ifBlock.children ?? []),
+      body: childrenToBlock(ifBlock.children ?? [], loopDepth, iterProduct),
     },
     ...elifBlocks.map((eb) => ({
       condition: parseCondition(eb.fields.condition ?? "True"),
-      body: childrenToBlock(eb.children ?? []),
+      body: childrenToBlock(eb.children ?? [], loopDepth, iterProduct),
     })),
   ];
 
@@ -463,7 +494,7 @@ function blockGroupToStatements(item: GroupedItem): ASTStatement[] {
   return [ifNode];
 }
 
-function blockToStatements(block: BlockData): ASTStatement[] {
+function blockToStatements(block: BlockData, loopDepth = 0, iterProduct = 1): ASTStatement[] {
   const f = block.fields;
   const children = block.children ?? [];
 
@@ -497,48 +528,73 @@ function blockToStatements(block: BlockData): ASTStatement[] {
 
     // ── Loops ─────────────────────────────────────────────────────────────────
     case "for_range": {
-      /*
-       * Generates:
-       *   {"type": "for_range", "var": "i",
-       *    "start": 0, "end": 10, "body": {...}}
-       *
-       * The backend's ForRange node implements `for i in range(start, end):`
-       */
+      // Ограничение общего количества итераций
+      let start = Number(f.start ?? "0");
+      let end = Number(f.end ?? "10");
+      if (isNaN(start)) start = 0;
+      if (isNaN(end)) end = 10;
+      let count = Math.max(0, end - start);
+      const allowed = Math.floor(10000 / Math.max(1, iterProduct));
+      if (count > allowed) {
+        end = start + allowed;
+        count = allowed;
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("codeess:maxTotalIterations", { detail: { block, allowed } }));
+        }
+      }
       return [
         {
           type: "for_range",
           var: f.variable || "i",
-          start: parseValueToExpr(f.start ?? "0"),
-          end: parseValueToExpr(f.end ?? "10"),
-          body: childrenToBlock(children),
+          start: { type: "literal", value: start },
+          end: { type: "literal", value: end },
+          body: childrenToBlock(children, loopDepth + 1, iterProduct * count),
           _meta: meta(block),
         },
       ];
     }
 
     case "for_list": {
-      /*
-       * Generates:
-       *   {"type": "for_each", "var": "item",
-       *    "iterable": <list-expr>, "body": {...}}
-       */
+      // Ограничение общего количества итераций
+      let listRaw = f.list || "[]";
+      let listLen = 1;
+      try {
+        const parsed = JSON.parse(listRaw);
+        if (Array.isArray(parsed)) listLen = parsed.length;
+      } catch { listLen = 1; }
+      const allowed = Math.floor(10000 / Math.max(1, iterProduct));
+      if (listLen > allowed) {
+        // Обрезаем список
+        listRaw = JSON.stringify((JSON.parse(listRaw) || []).slice(0, allowed));
+        listLen = allowed;
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("codeess:maxTotalIterations", { detail: { block, allowed } }));
+        }
+      }
       return [
         {
           type: "for_each",
           var: f.item || "item",
-          iterable: parseValueToExpr(f.list || "[]"),
-          body: childrenToBlock(children),
+          iterable: parseValueToExpr(listRaw),
+          body: childrenToBlock(children, loopDepth + 1, iterProduct * listLen),
           _meta: meta(block),
         },
       ];
     }
 
     case "while_loop": {
+      // Для while запрещаем, если product уже превышает лимит
+      if (iterProduct >= 10000) {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("codeess:maxTotalIterations", { detail: { block, allowed: 0 } }));
+        }
+        return [];
+      }
       return [
         {
           type: "while",
           condition: parseCondition(f.condition ?? "True"),
-          body: childrenToBlock(children),
+          body: childrenToBlock(children, loopDepth + 1, iterProduct * 10000), // worst case
           _meta: meta(block),
         },
       ];
@@ -661,7 +717,7 @@ function blockToStatements(block: BlockData): ASTStatement[] {
       return [
         {
           type: "print",
-          value: parseValueToExpr(f.value ?? '""'),
+          value: { type: "literal", value: f.value ?? "" },
           _meta: meta(block),
         },
       ];
@@ -781,9 +837,9 @@ function blockToStatements(block: BlockData): ASTStatement[] {
  * Converts a flat list of BlockData (as rendered in the canvas) into a flat
  * list of ASTStatement nodes, after grouping if/elif/else chains.
  */
-function convertBlocks(blocks: BlockData[]): ASTStatement[] {
+function convertBlocks(blocks: BlockData[], loopDepth = 0, iterProduct = 1): ASTStatement[] {
   const grouped = groupIfBlocks(blocks);
-  return grouped.flatMap(blockGroupToStatements);
+  return grouped.flatMap((item) => blockGroupToStatements(item, loopDepth, iterProduct));
 }
 
 /**
@@ -805,6 +861,6 @@ function convertBlocks(blocks: BlockData[]): ASTStatement[] {
 export function blocksToAST(blocks: BlockData[]): ASTProgram {
   return {
     type: "block",
-    body: convertBlocks(blocks),
+    body: convertBlocks(blocks, 0, 1),
   };
 }

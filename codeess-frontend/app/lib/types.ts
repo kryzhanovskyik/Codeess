@@ -79,6 +79,7 @@ export type ASTExpression =
   | { type: "subtract"; operands: ASTExpression[] }
   | { type: "multiply"; operands: ASTExpression[] }
   | { type: "divide"; operands: ASTExpression[] }
+  | { type: "modulo"; operands: ASTExpression[] }
   | { type: "and"; operands: ASTExpression[] }
   | { type: "or"; operands: ASTExpression[] }
   | { type: "not"; value: ASTExpression }
@@ -92,7 +93,8 @@ export type ASTExpression =
   | { type: "tuple"; elements: ASTExpression[] }
   | { type: "new"; class: string; args: ASTExpression[] }
   | { type: "getattr"; object: ASTExpression; attr: string }
-  | { type: "setattr"; object: ASTExpression; attr: string; value: ASTExpression };
+  | { type: "setattr"; object: ASTExpression; attr: string; value: ASTExpression }
+  | { type: "index"; object: ASTExpression; index: ASTExpression };
 
 // ── Statements ──────────────────────────────────────────────────────────────
 

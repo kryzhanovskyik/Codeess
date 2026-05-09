@@ -1,11 +1,11 @@
 from src.logic.ast.expressions import (
     Literal, Var,
-    Add, Subtract, Multiply, Divide,
+    Add, Subtract, Multiply, Divide, Modulo,
     And, Or, Not,
     Comparison, IfTernary,
     ListLiteral, SetLiteral, TupleLiteral, DictLiteral,
     FunctionCall, Lambda,
-    NewInstance, GetAttr, SetAttr,
+    NewInstance, GetAttr, SetAttr, Index,
 )
 from src.logic.ast.statements import (
     Assign, Print,
@@ -42,6 +42,9 @@ def build_expression(data) -> Expression:
     
     if node_type == "divide":
         return Divide([build_expression(op) for op in data["operands"]])
+
+    if node_type == "modulo":
+        return Modulo([build_expression(op) for op in data["operands"]])
     
 
     if node_type == "and":
@@ -100,6 +103,9 @@ def build_expression(data) -> Expression:
 
     if node_type == "setattr":
         return SetAttr(build_expression(data["object"]), data["attr"], build_expression(data["value"]))
+
+    if node_type == "index":
+        return Index(build_expression(data["object"]), build_expression(data["index"]))
 
     if node_type == "lambda":
         return Lambda(data["params"], build_expression(data["body"]))

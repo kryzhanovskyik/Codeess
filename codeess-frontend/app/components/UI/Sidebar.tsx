@@ -19,7 +19,7 @@ const navItems = [
 const bottomItems = [
   { icon: HelpCircle, label: "Guide", href: "/guide" },
   { icon: Settings, label: "Settings", href: "#" },
-  { icon: User, label: "Account", href: "#" },
+  { icon: User, label: "Sign In", href: "/auth/login" },
 ];
 
 export default function Sidebar() {

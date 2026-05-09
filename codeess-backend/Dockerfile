@@ -27,4 +27,4 @@ COPY . .
 
 #CMD ["poetry", "run", "python", "src/backend/main.py"]
 #CMD alembic upgrade head; poetry run python src/backend/main.py
-CMD ["sh", "-c", "alembic upgrade head && python src/main.py"]
+CMD ["sh", "-c", "alembic upgrade head && uvicorn src.main:app --host 0.0.0.0 --port 8000"]

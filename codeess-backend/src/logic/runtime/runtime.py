@@ -187,7 +187,16 @@ class Runtime:
         raise NameError(f"Variable '{name}' not found")
 
     def set(self, name: str, value: object):
-        """Set a variable in the current (top) scope."""
+        """Set a variable - update existing scope if found, else create in current scope."""
+        for scope in reversed(self.scopes):
+            if name in scope:
+                scope[name] = value
+                return
+        self.scopes[-1][name] = value
+
+    def set_local(self, name: str, value: object):
+        """Always create/overwrite in the innermost (current) scope.
+        Used for function parameters so recursive calls don't corrupt outer frames."""
         self.scopes[-1][name] = value
 
     def push_scope(self):

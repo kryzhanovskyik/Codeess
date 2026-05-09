@@ -111,7 +111,7 @@ class While(StatementBase):
     def __init__(self, condition, body, max_iter=None):
         self.condition = condition
         self.body = body
-        self.max_iter = max_iter if max_iter is not None else 10_000
+        self.max_iter = max_iter if max_iter is not None else 1_000_000
 
     def execute(self, runtime):
         self._step(runtime)
@@ -186,7 +186,7 @@ class FunctionDef(Statement):
         runtime.push_scope()
         try:
             for param, arg in zip(self.params, args):
-                runtime.set(param, arg)
+                runtime.set_local(param, arg)
             try:
                 self.body.execute(runtime)
             except ReturnSignal as ret:
@@ -202,9 +202,9 @@ class FunctionDef(Statement):
             )
         runtime.push_scope()
         try:
-            runtime.set("self", instance)
+            runtime.set_local("self", instance)
             for param, arg in zip(self.params[1:], args):
-                runtime.set(param, arg)
+                runtime.set_local(param, arg)
             try:
                 self.body.execute(runtime)
             except ReturnSignal as ret:
@@ -285,7 +285,7 @@ class ForRange(StatementBase):
         self.start = start
         self.end = end
         self.body = body
-        self.max_iter = max_iter if max_iter is not None else 10_000
+        self.max_iter = max_iter if max_iter is not None else 1_000_000
 
     def execute(self, runtime):
         self._step(runtime)

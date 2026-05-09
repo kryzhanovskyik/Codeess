@@ -1,0 +1,104 @@
+services:
+
+  # ── Infrastructure ────────────────────────────────────────────────────────────
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: codeess_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-codeess}
+      POSTGRES_PASSWORD: ${DB_PASS:-codeess}
+      POSTGRES_DB: ${DB_NAME:-codeess}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-codeess}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: codeess_redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── Backend ───────────────────────────────────────────────────────────────────
+
+  backend:
+    container_name: codeess_back
+    build:
+      context: ./codeess-backend
+    restart: unless-stopped
+    env_file:
+      - path: .env.example
+        required: true
+      - path: .env
+        required: false
+    environment:
+      PYTHONPATH: /app
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery_worker:
+    container_name: codeess_celery_worker
+    build:
+      context: ./codeess-backend
+    restart: unless-stopped
+    env_file:
+      - path: .env.example
+        required: true
+      - path: .env
+        required: false
+    environment:
+      PYTHONPATH: /app
+    command: "celery --app=src.tasks.celery_app:celery_instance worker -l INFO"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery_beat:
+    container_name: codeess_celery_beat
+    build:
+      context: ./codeess-backend
+    restart: unless-stopped
+    env_file:
+      - path: .env.example
+        required: true
+      - path: .env
+        required: false
+    environment:
+      PYTHONPATH: /app
+    command: "celery --app=src.tasks.celery_app:celery_instance beat -l INFO --scheduler celery.beat:PersistentScheduler"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ── Frontend ──────────────────────────────────────────────────────────────────
+
+  frontend:
+    container_name: codeess_frontend
+    build:
+      context: ./codeess-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

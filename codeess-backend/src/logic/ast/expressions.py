@@ -62,6 +62,21 @@ class Divide(Expression):
             return self.operands[0].eval(runtime) / prod(op.eval(runtime) for op in self.operands[1:])
         
         return self.operands
+
+
+class Modulo(Expression):
+    def __init__(self, operands: List[Expression]):
+        self.operands = operands
+
+    def eval(self, runtime) -> Any:
+        if len(self.operands) == 1:
+            return self.operands[0].eval(runtime)
+        if len(self.operands) > 1:
+            result = self.operands[0].eval(runtime)
+            for op in self.operands[1:]:
+                result = result % op.eval(runtime)
+            return result
+        return self.operands
     
 
 class And(Expression):
@@ -141,6 +156,19 @@ class FunctionCall(Expression):
             func = self.name.eval(runtime)
         arg_values = [arg.eval(runtime) for arg in self.args]
         from src.logic.ast.statements import FunctionDef, BoundMethod
+        # Patch: Safe int conversion for user input
+        if func is int and len(arg_values) == 1:
+            val = arg_values[0]
+            # Try to convert safely
+            if isinstance(val, str):
+                val = val.strip()
+                if val == "":
+                    return 0  # or raise ValueError("Empty string for int()")
+                try:
+                    return int(val)
+                except ValueError:
+                    raise ValueError(f"Invalid input for int(): '{arg_values[0]}'")
+            return int(val)
         # User-defined function
         if isinstance(func, FunctionDef):
             return func.call(runtime, arg_values)
@@ -226,6 +254,15 @@ class SetAttr(Expression):
         else:
             setattr(obj_val, self.attr, val)
         return val
+
+
+class Index(Expression):
+    def __init__(self, obj: Expression, index: Expression):
+        self.obj = obj
+        self.index = index
+
+    def eval(self, runtime):
+        return self.obj.eval(runtime)[self.index.eval(runtime)]
 
 
 class Lambda(Expression):
